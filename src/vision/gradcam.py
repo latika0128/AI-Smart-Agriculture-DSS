@@ -69,7 +69,7 @@ class GradCAM:
             side = int(round(n**0.5))
             act = act.view(b, side, side, c).permute(0, 3, 1, 2)
             grad = grad.view(b, side, side, c).permute(0, 3, 1, 2)
-        elif act.ndim == 4 and self.arch == "swin_tiny" and act.shape[-1] < act.shape[1]:
+        elif act.ndim == 4 and self.arch == "swin_tiny" and act.shape[-1] > act.shape[1]:
             act = act.permute(0, 3, 1, 2)
             grad = grad.permute(0, 3, 1, 2)
 

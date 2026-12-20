@@ -22,9 +22,11 @@ MTech/
 │       ├── treatment/
 │       └── vision/
 ├── docs/
+│   ├── PROJECT_LOG_AND_VIVA_GUIDE.md   # Master work plan, progress tracker, change log & Viva Q&A
 │   ├── diagrams/                       # Methodology flowcharts
 │   ├── papers/                         # Literature survey PDFs
-│   └── reports/                        # Project report & certificates
+│   ├── reports/                        # Project report & certificates
+│   └── slides/                         # Mid-review presentation deck
 ├── notebooks/
 │   ├── Objective1_PlantDoc_Upgraded_Pipeline.ipynb
 │   └── legacy/                         # Original exploratory Colab notebooks

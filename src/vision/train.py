@@ -80,11 +80,9 @@ def _train_one_epoch(
         weights = weights.to(device, non_blocking=True)
 
         if mixup_prob > 0.0:
-            images, soft_targets = mixup_or_cutmix_batch(
-                images, labels, num_classes=num_classes, prob=mixup_prob
+            images, soft_targets, batch_weights = mixup_or_cutmix_batch(
+                images, labels, num_classes=num_classes, sample_weights=weights, prob=mixup_prob
             )
-            # When mixing two samples, average sample weight smoothly by keeping 1.0 or batch mean
-            batch_weights = None
         else:
             soft_targets = labels
             batch_weights = weights
@@ -151,8 +149,13 @@ def run_training_phase(
     freeze_backbone: bool,
     checkpoint_path: Path,
     phase_name: str,
-) -> List[Dict]:
-    """Run one training phase with early stopping on mean(val_acc, val_macro_f1)."""
+    global_best_score: float = -1.0,
+) -> Tuple[List[Dict], float]:
+    """Run one training phase with early stopping on mean(val_acc, val_macro_f1).
+
+    Preserves the global best checkpoint across phases so a later phase (e.g. polish)
+    never overwrites best_model.pth with a weaker model.
+    """
     set_backbone_trainable(model, trainable=not freeze_backbone)
     param_groups = get_param_groups(
         model, head_lr=head_lr, backbone_lr=backbone_lr, weight_decay=weight_decay
@@ -164,8 +167,8 @@ def run_training_phase(
     criterion = SoftTargetCrossEntropy(label_smoothing=label_smoothing)
     scaler = torch.amp.GradScaler(device.type, enabled=(device.type == "cuda"))
 
-    best_score = -1.0
-    best_state = None
+    phase_best_score = -1.0
+    best_state = copy.deepcopy(model.state_dict())
     no_improve = 0
     history: List[Dict] = []
 
@@ -196,21 +199,34 @@ def run_training_phase(
             f"ValAcc={val_acc*100:.2f}% | ValF1={val_f1:.4f} ({elapsed:.1f}s)"
         )
 
-        if score > best_score:
-            best_score = score
-            best_state = copy.deepcopy(model.state_dict())
+        if score > phase_best_score:
+            phase_best_score = score
             no_improve = 0
-            checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
-            torch.save({"model_state_dict": best_state, "val_acc": val_acc, "val_macro_f1": val_f1}, checkpoint_path)
         else:
             no_improve += 1
-            if no_improve >= patience:
-                print(f"[{phase_name}] Early stopping triggered at epoch {epoch}.")
-                break
 
-    if best_state is not None:
-        model.load_state_dict(best_state)
-    return history
+        if score > global_best_score:
+            global_best_score = score
+            best_state = copy.deepcopy(model.state_dict())
+            checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
+            torch.save(
+                {
+                    "model_state_dict": best_state,
+                    "val_acc": val_acc,
+                    "val_macro_f1": val_f1,
+                    "selection_score": score,
+                    "phase": phase_name,
+                    "epoch": epoch,
+                },
+                checkpoint_path,
+            )
+
+        if no_improve >= patience:
+            print(f"[{phase_name}] Early stopping triggered at epoch {epoch}.")
+            break
+
+    model.load_state_dict(best_state)
+    return history, global_best_score
 
 
 def main() -> None:
@@ -306,47 +322,48 @@ def main() -> None:
 
     ckpt_path = args.out_dir / "best_model.pth"
     all_history: List[Dict] = []
+    global_best_score = -1.0
 
     if args.warmup_epochs > 0:
-        all_history.extend(
-            run_training_phase(
-                model,
-                train_loader,
-                val_loader,
-                device,
-                num_classes,
-                epochs=args.warmup_epochs,
-                head_lr=args.head_lr * 2.0,
-                backbone_lr=0.0,
-                weight_decay=args.weight_decay,
-                label_smoothing=0.05,
-                mixup_prob=0.2,
-                patience=args.warmup_epochs + 1,
-                freeze_backbone=True,
-                checkpoint_path=ckpt_path,
-                phase_name="phase1_head_warmup",
-            )
-        )
-
-    all_history.extend(
-        run_training_phase(
+        hist_p1, global_best_score = run_training_phase(
             model,
             train_loader,
             val_loader,
             device,
             num_classes,
-            epochs=args.epochs,
-            head_lr=args.head_lr,
-            backbone_lr=args.backbone_lr,
+            epochs=args.warmup_epochs,
+            head_lr=args.head_lr * 2.0,
+            backbone_lr=0.0,
             weight_decay=args.weight_decay,
             label_smoothing=0.05,
-            mixup_prob=args.mixup_prob,
-            patience=args.patience,
-            freeze_backbone=False,
+            mixup_prob=0.2,
+            patience=args.warmup_epochs + 1,
+            freeze_backbone=True,
             checkpoint_path=ckpt_path,
-            phase_name="phase2_finetune",
+            phase_name="phase1_head_warmup",
+            global_best_score=global_best_score,
         )
+        all_history.extend(hist_p1)
+
+    hist_p2, global_best_score = run_training_phase(
+        model,
+        train_loader,
+        val_loader,
+        device,
+        num_classes,
+        epochs=args.epochs,
+        head_lr=args.head_lr,
+        backbone_lr=args.backbone_lr,
+        weight_decay=args.weight_decay,
+        label_smoothing=0.05,
+        mixup_prob=args.mixup_prob,
+        patience=args.patience,
+        freeze_backbone=False,
+        checkpoint_path=ckpt_path,
+        phase_name="phase2_finetune",
+        global_best_score=global_best_score,
     )
+    all_history.extend(hist_p2)
 
     if args.mode == "joint_finetune" and args.polish_epochs > 0:
         # Polish strictly on pure PlantDoc train with low LR to lock into exact target distribution
@@ -361,24 +378,32 @@ def main() -> None:
             num_workers=args.num_workers,
             pin_memory=(device.type == "cuda"),
         )
-        all_history.extend(
-            run_training_phase(
-                model,
-                pd_only_loader,
-                val_loader,
-                device,
-                num_classes,
-                epochs=args.polish_epochs,
-                head_lr=args.head_lr * 0.25,
-                backbone_lr=args.backbone_lr * 0.3,
-                weight_decay=args.weight_decay,
-                label_smoothing=0.05,
-                mixup_prob=0.15,
-                patience=args.polish_epochs + 1,
-                freeze_backbone=False,
-                checkpoint_path=ckpt_path,
-                phase_name="phase3_plantdoc_polish",
-            )
+        hist_p3, global_best_score = run_training_phase(
+            model,
+            pd_only_loader,
+            val_loader,
+            device,
+            num_classes,
+            epochs=args.polish_epochs,
+            head_lr=args.head_lr * 0.25,
+            backbone_lr=args.backbone_lr * 0.3,
+            weight_decay=args.weight_decay,
+            label_smoothing=0.05,
+            mixup_prob=0.15,
+            patience=args.polish_epochs + 1,
+            freeze_backbone=False,
+            checkpoint_path=ckpt_path,
+            phase_name="phase3_plantdoc_polish",
+            global_best_score=global_best_score,
+        )
+        all_history.extend(hist_p3)
+
+    if ckpt_path.exists():
+        best_ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+        model.load_state_dict(best_ckpt["model_state_dict"])
+        print(
+            f"[Best Checkpoint Loaded] phase={best_ckpt.get('phase')} "
+            f"epoch={best_ckpt.get('epoch')} score={best_ckpt.get('selection_score', 0):.4f}"
         )
 
     pd.DataFrame(all_history).to_csv(args.out_dir / "training_history.csv", index=False)

@@ -157,16 +157,17 @@ def mixup_or_cutmix_batch(
     images: torch.Tensor,
     targets: torch.Tensor,
     num_classes: int,
+    sample_weights: Optional[torch.Tensor] = None,
     mixup_alpha: float = 0.2,
     cutmix_alpha: float = 1.0,
     prob: float = 0.5,
-) -> Tuple[torch.Tensor, torch.Tensor]:
-    """Apply MixUp or CutMix and return (mixed_images, soft_targets)."""
+) -> Tuple[torch.Tensor, torch.Tensor, Optional[torch.Tensor]]:
+    """Apply MixUp or CutMix and return (mixed_images, soft_targets, mixed_sample_weights)."""
     soft_targets = torch.zeros((targets.size(0), num_classes), device=images.device).scatter_(
         1, targets.unsqueeze(1), 1.0
     )
     if np.random.rand() > prob:
-        return images, soft_targets
+        return images, soft_targets, sample_weights
 
     perm = torch.randperm(images.size(0), device=images.device)
     use_cutmix = np.random.rand() < 0.5
@@ -191,4 +192,9 @@ def mixup_or_cutmix_batch(
         lam = 1.0 - ((x2 - x1) * (y2 - y1) / float(w * h))
 
     soft_targets = lam * soft_targets + (1.0 - lam) * soft_targets[perm]
-    return mixed, soft_targets
+    mixed_weights = (
+        lam * sample_weights + (1.0 - lam) * sample_weights[perm]
+        if sample_weights is not None
+        else None
+    )
+    return mixed, soft_targets, mixed_weights
