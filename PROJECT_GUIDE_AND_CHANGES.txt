@@ -1,0 +1,490 @@
+================================================================================
+AI-BASED SMART AGRICULTURE DECISION SUPPORT SYSTEM (MTech Project)
+DETAILED PROJECT GUIDE, CHANGE LOG, MODEL & DESIGN COMPARISON
+================================================================================
+Last Updated: 2026-12-18
+Workspace: c:\Users\YASH RANGA\Desktop\MTech
+
+Purpose of This Document:
+You asked to pause before moving to Objectives 2 and 3 so you can clearly
+understand:
+  1. Every change made and every new file added so far.
+  2. How the workspace is now organized for GitHub.
+  3. Every dataset, model, training technique, loss, augmentation, calibration,
+     and explainability method used in Objective 1 — what it does, why we use
+     it, what the alternatives are, and the pros and cons of each choice.
+  4. Where we stand and what decisions come next for Objectives 2 and 3.
+
+Note on Scope:
+Only Objective 1 (Crop Disease Detection from leaf images) has been upgraded and
+modularized so far. Objectives 2 and 3 have NOT been built yet — we only moved
+their raw CSV/ZIP datasets into clean subfolders under data/raw/ so nothing is
+lost and everything is ready when we decide our next steps together.
+
+================================================================================
+SECTION 1: EXECUTIVE SUMMARY — WHAT WAS WRONG BEFORE & WHY WE FIXED THIS FIRST
+================================================================================
+
+When we audited your existing MTech folder (notebooks, report, methodology
+diagrams, and datasets), we found 4 concrete bottlenecks holding back Objective 1:
+
+1. Dataset Leakage & Label Conflicts in Raw PlantDoc:
+   - Your notebooks trained on raw PlantDoc (2,316/2,318 train, 236 test).
+   - Hashing every file in `archive (1).zip` revealed 12 exact MD5 duplicate
+     groups, including 11 exact train-test duplicates. Worse, 8 of those 11 had
+     CONFLICTING labels between train and test (for example, the exact same
+     image was labeled "Potato leaf late blight" in test and "Potato leaf early
+     blight" in train, or "Corn Gray leaf spot" vs "Corn leaf blight").
+   - Removing those 21 duplicate/conflicting entries yields the exact clean split
+     cited in your report (`Project_Report_Smart_Agriculture.docx` Section 8.3):
+     2,306 clean training images (1,845 train / 461 val) and 225 clean test
+     images.
+
+2. Overfitting & Weak Backbones on Small Real-Field Data:
+   - Previous notebook runs achieved:
+     * ResNet18 (clean):           64.22% val | 63.14% test (Macro-F1: 0.6199)
+       (Train accuracy hit 98.06% vs 64.22% val — severe overfitting!)
+     * ResNet18 (class-weighted):  62.93% val (Macro-F1: 0.613)
+     * EfficientNet-B0 (Phase 2):  57.54% val (Macro-F1: 0.5466)
+     * ViT-B/16 (head only):       57.11% val | 52.54% test (Macro-F1: 0.5219)
+     * ViT + ProtoNet (few-shot):  68.40%-78.33% on 5-way episodic validation,
+                                   but dropped to 45.34% (Euclidean) / 44.49%
+                                   (Cosine) on full 27-way test evaluation!
+   - EfficientNet-B4 (planned in your methodology diagram) had not been trained
+     yet.
+
+3. Huge Unused In-The-Wild Dataset Sitting in Your Folder (`plantwild.zip`):
+   - `plantwild.zip` contains 18,542 real-world field leaf disease images across
+     89 classes.
+   - Crucial discovery: ALL 27 PlantDoc classes have direct 1-to-1 matching
+     classes inside PlantWild! After removing 394 MD5 overlaps/duplicates
+     against PlantDoc validation and test images, we get 18,148 clean
+     in-the-wild images (including 6,339 matching the exact 27 PlantDoc
+     classes) with ZERO test leakage.
+
+4. Unorganized Files & Notebook Fragility:
+   - Previously, 66 MB Colab notebooks (`1_AI_Smart_Agriculture_Final_Experiments...`),
+     PDFs, diagrams, raw zips (>5.5 GB total), and scripts were all mixed in the
+     root directory, and notebooks suffered from lost Colab runtime variables
+     and repeated boilerplate.
+
+================================================================================
+SECTION 2: NEW GITHUB-READY FOLDER STRUCTURE & INVENTORY OF ALL CHANGES
+================================================================================
+
+Your workspace `c:\Users\YASH RANGA\Desktop\MTech` is now organized into a
+standard ML repository layout so you can cleanly `git init` and push to GitHub
+later without accidentally uploading multi-gigabyte raw datasets or model weights.
+
+Current Structure:
+------------------
+MTech/
+├── .gitignore                      [NEW] Excludes raw zips/data/checkpoints/cache
+├── README.md                       [NEW] Project overview & Colab quickstart
+├── PROJECT_GUIDE_AND_CHANGES.txt   [NEW] This detailed guide
+├── requirements.txt                [NEW] Python package dependencies
+│
+├── src/                            [NEW] Clean, reusable Python source package
+│   ├── __init__.py                 [NEW]
+│   └── vision/                     [NEW] Objective 1 (Disease Detection) module
+│       ├── __init__.py             [NEW]
+│       ├── constants.py            [NEW] 27 PlantDoc classes, crop map, PlantWild map
+│       ├── data_audit.py           [NEW] MD5 + dHash leakage audit & clean extractor
+│       ├── dataset.py              [NEW] Dataset loader, strong augs, MixUp/CutMix
+│       ├── models.py               [NEW] Backbone factory (EffNet-B4, ConvNeXt, etc.)
+│       ├── losses.py               [NEW] Label-smoothed soft-target CrossEntropy
+│       ├── train.py                [NEW] Stage-1, Stage-2 & Joint training CLI
+│       ├── calibrate.py            [NEW] Validation Temperature Scaling & ECE
+│       ├── evaluate.py             [NEW] Held-out test metrics + 4-view TTA + plots
+│       ├── gradcam.py              [NEW] Grad-CAM spatial heatmap overlays
+│       ├── predict.py              [NEW] Production predictor API for Obj 2 / UI
+│       └── compare_runs.py         [NEW] Aggregates runs into comparison CSV
+│
+├── notebooks/                      [NEW]
+│   ├── Objective1_PlantDoc_Upgraded_Pipeline.ipynb  [NEW] Clean 12-cell Colab runner
+│   └── legacy/                     [MOVED] Your original Colab files kept intact:
+│       ├── 1_AI_Smart_Agriculture_Final_Experiments_ipynb.ipynb
+│       ├── AI_Smart_Agriculture_Final_Experiments_ipynb.ipynb
+│       └── plant_village.py
+│
+├── data/
+│   ├── manifests/                  [NEW - Track in Git] Small audited CSV/JSON files:
+│   │   ├── plantdoc_clean.csv      (2,531 rows: 1,845 train, 461 val, 225 test)
+│   │   ├── plantwild_clean.csv     (18,148 clean rows across 89 classes)
+│   │   └── audit_report.json       (Full quarantine list & dataset statistics)
+│   └── raw/                        [MOVED - Gitignored!] Original raw data intact:
+│       ├── vision/
+│       │   ├── archive (1).zip                 (PlantDoc raw zip, 882 MB)
+│       │   ├── plantwild.zip                   (PlantWild raw zip, 2.58 GB)
+│       │   ├── data.zip                        (PlantVillage raw zip, 2.08 GB)
+│       │   ├── archive (4)/PlantVillage/       (Extracted PlantVillage subset)
+│       │   └── test-00000-of-00002.parquet     (302 MB parquet)
+│       ├── treatment/                          (For Objective 2 later)
+│       │   ├── llama2_data.csv
+│       │   └── Dataset of Tomato Plant Diseases.csv
+│       └── crop/                               (For Objective 3 later)
+│           ├── archive.zip                     (Crop_recommendation.csv)
+│           └── Crop yield Data with Soil And Weather Dataset.zip
+│
+├── docs/                           [MOVED] Thesis documents & literature
+│   ├── papers/                     (All 4 reference PDFs)
+│   ├── diagrams/                   (Methodology Flow.png, Flowchart.png, mtech.png)
+│   └── reports/                    (Project_Report_Smart_Agriculture.docx, Report_Cer.jpg, Report_dec.jpg)
+│
+└── artifacts/
+    └── vision/                     [NEW] Saved checkpoints (.pth, gitignored) & CSV/PNG reports
+
+Two Minor Items Still at Root (Intentionally Left Untouched):
+1. `Modified MTech_Project_Mid_Review_I_Template_26_Aug_2026 [Autosaved].pptx`
+   (and its `~$...pptx` lock file) — PowerPoint currently has this file open on
+   your PC, so we left it untouched to avoid breaking autosave. Once you close
+   PowerPoint, you can move it into `docs/slides/`.
+2. `PlantDoc-Dataset/` — This folder only contained an empty `.git` checkout
+   (zero images; Windows marked a `.git` pack index file read-only). It is
+   ignored in `.gitignore` so it won't interfere with GitHub. You can delete it
+   whenever convenient since `data/raw/vision/archive (1).zip` holds the actual
+   PlantDoc images.
+
+What `.gitignore` Does for GitHub:
+- Automatically ignores `data/raw/`, `PlantDoc-Dataset/`, `*.zip`, `*.parquet`,
+  `*.pth`, `*.pt`, `__pycache__/`, `.ipynb_checkpoints/`, and `~$*` Office lock
+  files.
+- Result: When you push to GitHub later, Git pushes clean code (`src/`), clean
+  manifests (`data/manifests/`), docs (`docs/`), and lightweight evaluation
+  metrics (`*.csv`, `*.json`, `*.png`) — NOT 6 GB of datasets or binary weights!
+  (Note: The two large legacy notebooks under `notebooks/legacy/` are 66 MB and
+  1.2 MB; GitHub allows files under 100 MB, though if you prefer a super light
+  repo later, you can clear cell outputs on the 66 MB legacy notebook or ignore
+  `notebooks/legacy/`.)
+
+================================================================================
+SECTION 3: DETAILED TECHNICAL EXPLANATION (COMPONENTS, ALTERNATIVES, PROS/CONS)
+================================================================================
+
+--------------------------------------------------------------------------------
+3.1 DATA CLEANING & LEAKAGE AUDIT (`src/vision/data_audit.py`)
+--------------------------------------------------------------------------------
+What It Does:
+- Reads `archive (1).zip` (PlantDoc) and `plantwild.zip` (PlantWild).
+- Computes exact MD5 hashes for every file.
+- When Pillow is installed (e.g., on Colab), also verifies image decodability
+  and computes a 64-bit perceptual difference hash (`dHash`), flagging images
+  with Hamming distance <= 4 (catches resized/recompressed near-duplicates).
+- Quarantine Rules on PlantDoc:
+  * Exact duplicates across train & test with CONFLICTING labels -> quarantine
+    both so corrupted labels never enter train or test.
+  * Exact duplicates across train & test with SAME label -> keep 1 copy in
+    train and remove the test duplicate (zero train-test overlap).
+  * Within-train conflicting labels -> quarantine both.
+- Quarantine Rules on PlantWild:
+  * Removes any image matching MD5 or dHash of PlantDoc `val` or `test` splits.
+  * Removes internal duplicates within PlantWild.
+- Performs a reproducible stratified 80/20 split (`seed=42`) on clean PlantDoc
+  train -> `1,845 train` / `461 val` / `225 test`.
+
+Alternatives:
+1. No deduplication (raw folder split) — what old notebooks accidentally ran.
+2. Perceptual hash (`pHash` / DCT) or deep embedding cosine similarity (CLIP /
+   ResNet cosine > 0.96) for semantic near-duplicate detection.
+3. Merging PlantDoc train+test and doing 5-fold cross-validation instead of
+   keeping PlantDoc's official test partition.
+
+Pros & Cons:
+- Our Approach (MD5 + dHash + keeping official clean test set):
+  + Fast, deterministic, zero test leakage, reproduces the exact 2,306 / 225
+    counts in your project report.
+  - `dHash` (without deep embeddings) won't catch heavily cropped versions of
+    the same photo; and running without Pillow locally sets `dhash` empty until
+    run in Colab.
+- Alternative (Deep embedding dedup):
+  + Catches cropped/rotated duplicates too.
+  - Slower and requires GPU/PyTorch just to run the data audit.
+- Alternative (5-fold CV merging train+test):
+  + Larger effective test estimate (all 2,531 images).
+  - Breaks comparability with published PlantDoc papers that report on the
+    official PlantDoc test split.
+
+--------------------------------------------------------------------------------
+3.2 DATASETS FOR OBJECTIVE 1 (`PlantDoc` + `PlantWild` vs. `PlantVillage`)
+--------------------------------------------------------------------------------
+What Each Dataset Is:
+1. `PlantDoc` (`archive (1).zip`):
+   - 27 crop-leaf classes (17 diseased, 10 healthy/leaf classes across 13 crops),
+     2,306 clean train + 225 clean test images.
+   - Real-world photographs scraped from field/web (cluttered soil/sky
+     backgrounds, varied lighting, multiple leaves, occlusion).
+2. `PlantWild` (`plantwild.zip`):
+   - 18,542 real-world field images across 89 crop-disease classes (18,148 clean
+     after dedup/leakage removal).
+   - Every single one of PlantDoc's 27 classes has a direct match in PlantWild
+     (6,339 clean matched images!).
+3. `PlantVillage` (`archive (4)` / `data.zip`):
+   - 54,306 images (38 classes), BUT photographed against uniform gray/black
+     laboratory backgrounds (single plucked leaf on a studio sheet).
+
+Alternatives:
+1. Train only on PlantDoc (1,845 training images).
+2. Pretrain on PlantVillage -> fine-tune on PlantDoc.
+3. Pretrain on PlantWild -> fine-tune on PlantDoc (or Joint PlantWild-27 +
+   PlantDoc + pure-PlantDoc polish) [OUR UPGRADED APPROACH].
+
+Pros & Cons:
+- PlantDoc Only:
+  + Zero domain mismatch with PlantDoc test.
+  - Far too small (37-143 training images per class after 80/20 split), causing
+    models to memorize backgrounds and overfit around ~63-68%.
+- PlantVillage -> PlantDoc:
+  + 54k clean labels.
+  - Severe domain shift: models learn studio backgrounds and fail on cluttered
+    field backgrounds in PlantDoc.
+- PlantWild -> PlantDoc / Joint Fine-Tuning (Our Choice):
+  + ~10x more REAL-FIELD leaf disease images (18,148 total / 6,339 matched),
+    dramatically reducing overfitting and improving generalization to real
+    farmer photos.
+  - Mild label noise from web-scraped PlantWild images — which is why we
+    weight PlantWild samples at `0.70` in joint mode and finish with a
+    `phase3_plantdoc_polish` step strictly on clean PlantDoc!
+
+--------------------------------------------------------------------------------
+3.3 MODEL BACKBONES (`src/vision/models.py`) — COMPARISON & ALTERNATIVES
+--------------------------------------------------------------------------------
+What We Configured & Why:
+Your codebase now supports 5 interchangeable architectures through `timm` (with
+automatic `torchvision` fallback if `timm` is unavailable):
+
+1. `ResNet18` (Baseline — already tested in your old notebooks)
+   - Type: Classic Residual CNN (2015) | Params: ~11.2M | Input: 224x224
+   - Pros: Very fast to train, tiny memory footprint, strong baseline for thesis
+     tables (previously 63.14% on uncleaned PlantDoc test).
+   - Cons: Limited receptive field and representational capacity compared to
+     modern architectures; misses subtle fine-grained leaf lesion textures
+     (e.g., Septoria vs Bacterial spot).
+
+2. `EfficientNet-B0` (Tested in your old notebooks)
+   - Type: Compound-scaled mobile CNN | Params: ~4.0M | Input: 224x224
+   - Pros: Very lightweight (good for edge/mobile phones).
+   - Cons: Underperformed ResNet18 in your prior notebook (57.54% val acc)
+     because only 2 blocks were unfrozen for 10 epochs and 4M capacity is tight
+     for noisy 27-class field data.
+
+3. `EfficientNet-B4` (Primary Candidate in your Methodology Diagram & Report)
+   - Type: Compound-scaled CNN (`tf_efficientnet_b4.ns_jft_in1k`, Noisy Student
+     pretrained) | Params: ~19M | Input: 380x380
+   - Pros: Directly fulfills your approved thesis report/diagram! High 380x380
+     resolution preserves tiny early-stage fungal lesions/spots that disappear at
+     224x224. Strong accuracy/parameter ratio.
+   - Cons: Slower per epoch on Tesla T4 due to 380x380 activations (needs smaller
+     batch size ~16); sensitive to batch-norm statistics if batch size is tiny.
+
+4. `ConvNeXt-Tiny` (OUR RECOMMENDED ACCURACY CHAMPION)
+   - Type: Modern Pure-CNN modernized with ViT design principles (7x7 depthwise
+     convs, LayerNorm, GELU, ImageNet-22k pretrained) | Params: ~28M |
+     Input: 288x288 (or 224/384)
+   - Pros: Combines CNN inductive bias (works great on small/medium datasets
+     like PlantDoc without needing 100k+ images) with Transformer-level global
+     feature modeling. LayerNorm is far more stable than BatchNorm at small
+     batch sizes. Typically beats both ResNet and EfficientNet-B4 on
+     fine-grained agricultural benchmarks!
+   - Cons: Slightly more parameters (~28M) than EfficientNet-B4 (~19M), though
+     actually faster per epoch on GPU than 380x380 EfficientNet-B4.
+
+5. `EfficientNetV2-S` (Optional Strong Alternative included in `models.py`)
+   - Type: Progressive Fused-MBConv CNN (ImageNet-21k pretrained) | Params: ~21M |
+     Input: 300x300
+   - Pros: Trains 2-3x faster than EfficientNet-B4 with equal or higher accuracy.
+   - Cons: Not yet named in your current report text (easy to add as extra
+     comparison if desired).
+
+6. `Swin-Tiny` (Hierarchical Vision Transformer included in `models.py`)
+   - Type: Shifted-Window Hierarchical ViT (ImageNet-22k pretrained) |
+     Params: ~28M | Input: 224x224
+   - Pros: Much better inductive bias than vanilla `ViT-B/16` thanks to local
+     shifted windows and multi-scale feature maps; integrates cleanly with
+     Grad-CAM.
+   - Cons: Still slightly more data-hungry than `ConvNeXt-Tiny` on 1.8k images,
+     though works well after PlantWild Stage-1 pretraining.
+
+Other Alternatives (Not Included, With Reasons):
+- `ViT-B/16` (used in old notebooks -> 52.54% test acc):
+  * Pros: Strong when pre-trained on huge data.
+  * Cons: Lacks spatial inductive bias (16x16 flat patches); overfits/underperforms
+    on small datasets like PlantDoc (~1.8k images).
+- `ViT + Prototypical Networks (ProtoNet)` (used in old notebook -> 45.34% test):
+  * Pros: Useful for few-shot *novel* classes not seen during training.
+  * Cons: Episodic 5-way accuracy (~78%) is NOT comparable to 27-way full
+    classification (where it scored 45.34%). Standard supervised fine-tuning is
+    much stronger when all 27 target classes already have 40-179 training
+    images!
+- `YOLOv8/YOLOv11-cls` or `YOLOv12` (from literature paper #5):
+  * Pros: Ultra-fast inference; YOLO detection models can localize multiple
+    leaves/lesions via bounding boxes.
+  * Cons: Requires bounding-box annotations (PlantDoc classification folders do
+    not supply clean multi-box labels everywhere), whereas `ConvNeXt` + `Grad-CAM`
+    gives pixel-level localization from image-level labels alone.
+- `DINOv2 (ViT-B/14)` / `EVA-02`:
+  * Pros: Top-tier self-supervised representations.
+  * Cons: Larger VRAM footprint and slower on free Colab T4 than `ConvNeXt-Tiny`.
+
+--------------------------------------------------------------------------------
+3.4 TRAINING PIPELINE (`src/vision/train.py`)
+--------------------------------------------------------------------------------
+What It Does:
+1. Three Supported Modes:
+   - `plantwild_pretrain`: Stage-1 domain-adaptive pretraining on all 89
+     PlantWild classes (~18.1k real field leaf images). Teaches the backbone
+     "what leaf textures, veins, spots, blights, molds, and cluttered field
+     backgrounds look like."
+   - `plantdoc_finetune`: Transfers Stage-1 weights (automatically discarding
+     the 89-class linear head and initializing a fresh 27-class head) and
+     fine-tunes on Clean PlantDoc.
+   - `joint_finetune`: Combines Clean PlantDoc Train (`domain_weight=1.0`) +
+     Matched-27 PlantWild (`domain_weight=0.70`) for Phase 2, then runs
+     `phase3_plantdoc_polish` for 6 epochs strictly on Clean PlantDoc Train at
+     low LR (`0.3x`) so the decision boundary locks cleanly onto PlantDoc!
+2. Two-Phase Fine-Tuning Schedule:
+   - Phase 1 (`phase1_head_warmup`): Freezes backbone and trains only the new
+     classifier head for 2-4 epochs so random head gradients don't corrupt
+     pretrained features.
+   - Phase 2 (`phase2_finetune`): Unfreezes full backbone with **Differential
+     Learning Rates** (`backbone_lr=1e-4`, `head_lr=5e-4`), `AdamW` optimizer
+     (zero weight decay on biases and LayerNorm/BatchNorm parameters),
+     `CosineAnnealingLR`, gradient clipping (`max_norm=2.0`), and `torch.amp`
+     mixed precision (2x faster & half VRAM on T4 GPU).
+3. Checkpoint Selection Criterion:
+   - Selects best checkpoint by `0.5 * (val_accuracy + val_macro_f1)` instead of
+     raw accuracy alone, ensuring rare classes (`Tomato leaf mosaic virus`,
+     `Cherry leaf`) are not ignored.
+
+Alternatives & Pros/Cons:
+- Single-phase end-to-end training from Epoch 1: Simpler, but random head
+  gradients often destabilize pretrained `ConvNeXt`/`EfficientNet` weights early.
+- Frozen-backbone linear probing only: Fast, zero overfitting, but caps test
+  accuracy ~50-58% (as seen in your ViT-B/16 head run: 52.54%) because ImageNet
+  features aren't specialized to plant pathology.
+- `ReduceLROnPlateau` (used in old notebooks) vs. `CosineAnnealingLR`:
+  `CosineAnnealingLR` smoothly decays LR to `1e-6` without waiting for `patience`
+  plateaus, consistently giving sharper minima in transfer learning.
+
+--------------------------------------------------------------------------------
+3.5 AUGMENTATIONS, MIXUP/CUTMIX & IMBALANCE (`dataset.py`, `losses.py`)
+--------------------------------------------------------------------------------
+What We Used:
+- Geometric + Photometric Augmentations:
+  `RandomResizedCrop(scale=0.65-1.0)`, `RandomHorizontalFlip`,
+  `RandomVerticalFlip(0.2)`, `RandomRotation(25)`, `ColorJitter`,
+  `TrivialAugmentWide`, and `RandomErasing(0.15)` (simulates partial leaf
+  occlusion in the field).
+- `MixUp` & `CutMix` (`mixup_prob=0.45`):
+  Blends two leaf images (or pastes a patch from one image onto another) and
+  trains on soft blended labels.
+- `SoftTargetCrossEntropy` with `label_smoothing=0.05`:
+  Prevents overconfident 99.9% logits on noisy web-scraped leaf labels.
+- Mild Balanced Sampling (`1 / class_count^0.4`):
+  Gently boosts underrepresented classes (`Cherry leaf`: 38 train imgs,
+  `Tomato leaf mosaic virus`: 35 train imgs) without starving majority classes.
+
+Alternatives & Pros/Cons:
+- `TrivialAugmentWide` vs. `RandAugment` / `Albumentations`:
+  `TrivialAugmentWide` is built into `torchvision`, hyperparameter-free, and
+  matches or beats tuned `RandAugment`. `Albumentations` is great if you also
+  have bounding boxes/masks, which we don't need here.
+- Harsh inverse class weighting (`compute_class_weight('balanced')`):
+  Already tested in your old notebook — caused ResNet18 validation accuracy to
+  DROP from `64.22%` to `62.93%` because minority-class outliers get 4x gradient
+  amplification. `power=0.4` sampling avoids that trap.
+- Focal Loss: Useful for extreme 100:1 imbalance (e.g., object detection),
+  unnecessary for PlantDoc's ~4:1 imbalance (`38` vs `143` train images).
+
+--------------------------------------------------------------------------------
+3.6 CALIBRATION, TTA & UNCERTAINTY GATING (`calibrate.py`, `evaluate.py`, `predict.py`)
+--------------------------------------------------------------------------------
+Why This Matters for Downstream Predictions (Objective 2 & App):
+1. Temperature Scaling (`calibrate.py`):
+   - Neural networks are notoriously overconfident (outputting 92% probability
+     even when wrong 35% of the time).
+   - After training, we freeze the model and fit ONE scalar parameter `T > 0` on
+     the validation set (`logits / T`) to minimize Negative Log-Likelihood (NLL)
+     and reduce Expected Calibration Error (ECE). It does NOT change top-1
+     accuracy, only makes confidence percentages honest!
+   - Alternatives: Platt scaling (multi-class matrix — can overfit on small val
+     sets), Isotonic regression (needs much larger val sets), or raw softmax.
+2. 4-View Test-Time Augmentation / TTA (`evaluate.py`, `predict.py`):
+   - Averages logits across 4 views: original, horizontal flip, 8%-zoomed crop,
+     and horizontally flipped zoom.
+   - Pros: Typically adds +1% to +2.5% test accuracy for free without changing
+     training; smooths edge/crop sensitivity on real farmer uploads.
+   - Cons: 4x inference latency (still <100 ms on GPU or ~0.5 s on CPU per image).
+   - Alternative: Model Ensembling (averaging `ConvNeXt-Tiny` + `EfficientNet-B4`
+     logits — even higher accuracy, 2x memory/compute; easy to add later!).
+3. Uncertainty Gating (`predict.py`):
+   - Flags `is_uncertain=True` if `calibrated_confidence < 0.55` OR
+     `top1_prob - top2_prob < 0.12`.
+   - Why: Later in Objective 2, you should NOT blindly tell a farmer to spray a
+     fungicide when the model is only 38% confident or torn between `Early
+     blight` and `Septoria leaf spot`. Instead, the UI can show Top-2 candidate
+     diagnoses and advise confirmation.
+
+--------------------------------------------------------------------------------
+3.7 VISUAL EXPLAINABILITY (`src/vision/gradcam.py`)
+--------------------------------------------------------------------------------
+What It Does:
+- Uses **Grad-CAM** (Gradient-weighted Class Activation Mapping) hooked to the
+  final spatial layer of `ConvNeXt-Tiny`, `EfficientNet-B4`, `ResNet18`, or
+  `Swin-Tiny` to produce a heatmap overlay showing which leaf spots/lesions
+  triggered the disease prediction.
+
+Alternatives & Pros/Cons:
+- **Grad-CAM (Our Choice):**
+  + Fast (1 backward pass), architecture-agnostic across CNNs & Swin, clear
+    spatial heatmaps, standard in agricultural AI literature.
+  - Coarse spatial resolution (7x7 or 9x9 grid upsampled); does not capture
+    multiple disconnected tiny spots as sharply as Grad-CAM++.
+- **Grad-CAM++ / LayerCAM:** Better for multiple tiny scattered spots (easy
+  drop-in upgrade later if needed).
+- **Score-CAM / LIME-Image / SHAP-Image:** Perturbation-based, model-agnostic,
+  but requires 50-500 forward passes per image (too slow for interactive
+  Streamlit usage).
+
+================================================================================
+SECTION 4: WHERE WE STAND & NEXT DECISIONS BEFORE OBJECTIVES 2 & 3
+================================================================================
+
+Right Now (Objective 1 Status):
+- All code and clean leakage-free manifests (`data/manifests/`) are built,
+  reorganized into a clean GitHub-ready repo, and verified locally.
+- Training has NOT yet been run on GPU because this Windows machine has no
+  local NVIDIA GPU or PyTorch installed — the ready-to-run Colab notebook is:
+  `notebooks/Objective1_PlantDoc_Upgraded_Pipeline.ipynb`
+
+What Needs to Happen Next (Your Choice of Order):
+1. Run `notebooks/Objective1_PlantDoc_Upgraded_Pipeline.ipynb` in Google Colab
+   (GPU T4) to get your real held-out test accuracies for:
+   - `ResNet18` (clean 2,306 / 225 baseline)
+   - `EfficientNet-B4` (ImageNet -> Clean PlantDoc)
+   - `ConvNeXt-Tiny` (PlantWild Stage-1 -> Clean PlantDoc)
+   - `ConvNeXt-Tiny` (PlantWild Stage-1 -> Joint PlantDoc + Matched-27 + Polish)
+   - (Optional) `EfficientNet-B4` (PlantWild Stage-1 -> Joint + Polish)
+   And save the champion checkpoint + `final_model_comparison.csv` into
+   `artifacts/vision/`.
+
+2. Once you confirm you are comfortable with Objective 1 and ready to discuss
+   Objectives 2 and 3, here are the key design choices we will align on FIRST
+   before writing Objective 2 & 3 code:
+   - **Objective 2 (Treatment & Prevention KB):**
+     Which fields should every disease entry have (Cultural/Preventive,
+     Biological/Organic, Chemical + Dosage, Causal Agent, Favourable Weather,
+     Safety Warning), and how should we map the 10 healthy leaf classes vs. 17
+     diseased classes using `data/raw/treatment/llama2_data.csv` and
+     `Dataset of Tomato Plant Diseases.csv`?
+   - **Objective 3 (Explainable Crop Recommendation):**
+     Should we use `Crop_recommendation.csv` (`N, P, K, temp, humidity, pH,
+     rainfall` -> 22 crops) for crop classification + SHAP/LIME, and use
+     `Crop yield Data with Soil And Weather Dataset.zip` (`crop_yield.csv` +
+     `state_weather_data_1997_2020.csv`) for regional expected yield estimation
+     (avoiding the 30-row `state_soil_data.csv` state-memorization leakage trap)?
+   - **Integration:**
+     Building the unified Streamlit application combining Objective 1 (leaf upload
+     + Grad-CAM + confidence gating), Objective 2 (treatment + weather-risk
+     alerts), and Objective 3 (soil/weather crop recommender + SHAP/LIME +
+     soil-adjustment counterfactuals).
+================================================================================

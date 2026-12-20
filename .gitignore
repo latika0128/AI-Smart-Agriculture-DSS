@@ -1,0 +1,39 @@
+# Byte-compiled / Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Jupyter / Colab checkpoints
+.ipynb_checkpoints/
+
+# Large raw datasets & archives (never push GBs of datasets to GitHub)
+data/raw/
+data/processed/
+PlantDoc-Dataset/
+*.zip
+*.tar.gz
+*.parquet
+
+# Model weights & large binary checkpoints (track metrics/configs, ignore heavy binaries)
+*.pth
+*.pt
+*.onnx
+*.safetensors
+*.h5
+*.pkl
+*.joblib
+
+# Office temporary lock files
+~$*
+*.tmp
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
