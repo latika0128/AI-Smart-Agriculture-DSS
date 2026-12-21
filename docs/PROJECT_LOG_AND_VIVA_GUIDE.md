@@ -14,12 +14,12 @@
 | **Phase 0** | Repo Architecture, GitHub Sync & Leakage-Free Data Audit | 10% | **Completed** | **100%** |
 | **Phase 1** | **Objective 1:** Real-Field Crop Disease Detection + Calibration + Grad-CAM | 30% | **Completed (`82.67%` Test Acc / `99.11%` Top-3)** | **100%** |
 | **Phase 2** | **Objective 2:** Treatment, Prevention & Safety-Gated Advisory KB | 15% | **Completed (27/27 Classes, 7/7 Tests Passed)** | **100%** |
-| **Phase 3** | **Objective 3:** Explainable Crop Recommendation (SHAP/LIME) + Yield Analytics | 20% | **Next Up** | **0%** |
-| **Phase 4** | Unified Decision Support System (Streamlit App + Local CPU Integration) | 15% | **Upcoming** | **0%** |
+| **Phase 3** | **Objective 3:** Explainable Crop Recommendation (SHAP/LIME) + Yield Analytics | 20% | **Completed (`99.32%` Acc, `92.77%` @ ±15% Noise, `0.927` Yield $R^2$)** | **100%** |
+| **Phase 4** | Unified Decision Support System (Streamlit App + Local CPU Integration) | 15% | **Next Up** | **0%** |
 | **Phase 5** | Thesis Report Update, Ablation Tables, Figures & Final Viva Deck | 10% | **Upcoming** | **0%** |
-| **TOTAL** | **Overall MTech Project Completion** | **100%** | **In Progress** | **55.0%** |
+| **TOTAL** | **Overall MTech Project Completion** | **100%** | **In Progress** | **75.0%** |
 
-> **Where We Stand Today:** **Phases 0, 1 (Objective 1), and 2 (Objective 2) are 100% complete!** Objective 1 (`convnext_joint_plantdoc`: `82.67%` Test Acc / `99.11%` Top-3) connects seamlessly into Objective 2 (`src/treatment/` + `data/knowledge_base/disease_treatment_kb.json`: 27/27 classes, weather-risk rules, and Uncertainty Safety Gate). Next milestone: **Phase 3 (Objective 3 — Explainable Crop Recommendation with SHAP/LIME + Yield Analytics)**!
+> **Where We Stand Today:** **All 3 Core MTech Objectives (Phases 0, 1, 2, and 3) are 100% built, benchmarked, tested (10/10 tests passing), and pushed to GitHub!** Next milestone: **Phase 4 — Unified Streamlit Decision Support System** combining Objective 1 (leaf upload + Grad-CAM + confidence gate), Objective 2 (tiered IPM treatment + weather risk + Top-2 diagnostic comparison), and Objective 3 (soil/weather recommender + live SHAP/LIME + What-If soil counterfactuals + regional Indian yield context)!
 
 ---
 
@@ -76,26 +76,19 @@
 
 ---
 
-### Phase 3: Objective 3 — Explainable Crop Recommendation & Yield Analytics — `[0% — UPCOMING]`
-**Compute:** Runs 100% on **Local CPU** (using a clean Python 3.11/3.12 virtual environment).
+### Phase 3: Objective 3 — Explainable Crop Recommendation & Yield Analytics — `[100% DONE]`
+**Compute:** Runs 100% locally on **CPU** inside Python 3.12 `.venv` (`10/10` unit tests passing across Objectives 2 & 3!).
 
-- [ ] Set up a clean local Python **3.11 or 3.12** virtual environment (`.venv`) so `torch` (CPU), `scikit-learn`, `xgboost`/`lightgbm`, `shap`, `lime`, and `streamlit` install smoothly.
-- [ ] Audit `data/raw/crop/archive.zip` (`Crop_recommendation.csv`: `N, P, K, temperature, humidity, pH, rainfall` → 22 crops) and `Crop yield Data with Soil And Weather Dataset.zip` (`crop_yield.csv` + `state_weather_data_1997_2020.csv`).
-  - *Critical Methodological Guard:* Avoid joining the 30-row `state_soil_data.csv` directly into yield prediction (prevents state-memorization data leakage!).
-- [ ] Build `src/crop/` package:
-  - `preprocess.py` — Leakage-free stratified splits, outlier/distribution checks, scaling pipelines.
-  - `train_crop_recommender.py` — Benchmark 5 models with 5-fold Stratified CV + held-out test set:
-    1. Logistic Regression / Decision Tree (interpretable baseline)
-    2. Random Forest
-    3. XGBoost
-    4. LightGBM
-    5. CatBoost or MLP (optional comparison)
-  - `explain.py` — **Global & Local SHAP** (`TreeExplainer` summary plots + per-farmer waterfall plot) AND **Local LIME** (`LimeTabularExplainer`) with side-by-side faithfulness/consistency comparison!
-  - `counterfactual.py` — Actionable **"What-If" Soil Adjustment Advisor** (e.g., *"To grow Rice instead of Chickpea on this soil, increase Nitrogen by +X kg/ha or adjust pH from 5.8 → 6.5"*).
-  - `yield_estimator.py` *(Optional Secondary Module)* — Regional expected crop yield estimation by State, Season, Crop, Rainfall & Fertilizer using `crop_yield.csv`.
-- [ ] Export comparison tables, ROC/confusion metrics, and SHAP/LIME figures into `artifacts/crop/`.
-
-> **Decision Gate 3 (Before Coding Obj 3):** Confirm whether to include the regional yield estimator alongside the 22-crop recommender, and choose primary XAI presentation (SHAP + LIME comparison).
+- [x] Installed Python **3.12.10** side-by-side (`winget`) and created clean project `.venv` with `scikit-learn`, `xgboost`, `lightgbm`, `shap`, `lime`, `matplotlib`, `streamlit`.
+- [x] Audited `data/raw/crop/archive.zip` (`Crop_recommendation.csv`: `2,200` rows, 22 balanced crops, 0 dups/nulls) and `Crop yield Data with Soil And Weather Dataset.zip` (`crop_yield.csv`: `19,689` rows across 30 Indian states `1997–2020`, `12/22` recommended crops mapped directly to Indian APY crop names).
+- [x] Built complete modular `src/crop/` package (`constants.py`, `data_loader.py`, `train_recommender.py`, `explain.py`, `counterfactual.py`, `yield_estimator.py`, `recommend.py`).
+- [x] Benchmarked **5 classifiers** with 5-fold Stratified CV + 20% holdout + **±5% / ±10% / ±15% sensor-noise robustness stress test**:
+  - **Champion (`RandomForest`):** `99.38%` CV | **`99.32%` Clean Test Acc** | **`100.00%` Top-3** | **`96.27%` (@ ±10% noise)** | **`92.77%` (@ ±15% noise)** — outperforming `LightGBM` (`85.50%`) and `XGBoost` (`85.18%`) by **+7.3–7.6%** under realistic soil-sensor noise!
+- [x] Evaluated **Dual XAI (SHAP vs. LIME)** across 44 held-out samples: **`80.30%` Top-3 feature agreement**, **Spearman $\rho = 0.7906$**, SHAP **`2.7×` faster** (`84.4 ms` vs `224.0 ms`), global top drivers: `Humidity > K > Rainfall > N > P > Temperature > pH`.
+- [x] Built **Actionable "What-If" Soil Counterfactuals** (`counterfactual.py`) adjusting only controllable soil nutrients (`N, P, K, pH`) while keeping regional climate fixed and checking climate-envelope feasibility.
+- [x] Built **Leakage-Free Regional Yield Estimator** (`yield_estimator.py`): strictly dropped `production` & static 30-row `state_soil_data.csv`, trained on `1997–2016` and evaluated on unseen future `2017–2020` (`3,249` records): `lightgbm_log` achieved **`log_space R² = 0.9273` (`raw R² = 0.9370`)** and `random_forest_log` achieved `log_space R² = 0.9215` (`raw R² = 0.9747`, `MAE = 9.72 t/ha`); exported `995` historical `(crop, state)` summaries.
+- [x] Verified `tests/test_crop.py` + `tests/test_treatment.py` (**10/10 tests passed**).
+- [x] *Decision Gate 3 Resolved:* Local Python 3.12 `.venv` + full Objective 3 suite (5-model recommender + noise stress test + SHAP/LIME comparison + What-If soil counterfactuals + Regional Yield Estimator) completed and exported to `artifacts/crop/`.
 
 ---
 
@@ -155,6 +148,14 @@
   3. Built and passed `tests/test_treatment.py` (7/7 unit tests in `0.015s` verifying 27-class coverage, viral/healthy chemical safety invariants, weather-risk scoring, and Top-2 Uncertainty Safety Gate on our #1 confusion pair `Corn leaf blight` vs `Corn Gray leaf spot`).
 - **Alternatives Considered:** Live LLM / RAG treatment generation vs. deterministic curated JSON KB + weather-risk rules. We chose a deterministic schema-validated KB because raw agricultural datasets contain real agronomic hazards (e.g., Copper Oxychloride recommended for viral ToMV in `llama2_data.csv`), and LLMs can hallucinate chemical dosages—whereas our curated KB enforces automated safety invariants with traceable sources.
 
+### Entry 5 — 2026-12-21 (Phase 3 / Objective 3 Completed Locally — 99.32% Champion, SHAP vs LIME, Counterfactuals & Yield!)
+- **What Was Done:**
+  1. Installed Python 3.12.10 via `winget`, created `.venv`, updated `requirements.txt`, and installed all ML/XAI/Streamlit packages.
+  2. Built `src/crop/` (`constants.py`, `data_loader.py`, `train_recommender.py`, `explain.py`, `counterfactual.py`, `yield_estimator.py`, `recommend.py`) and `tests/test_crop.py`.
+  3. Ran 5-model crop benchmark + ±5%/10%/15% sensor-noise stress test (`RandomForest` won at `99.32%` clean / `92.77%` under ±15% noise vs. `85.50%` LightGBM & `85.18%` XGBoost), SHAP vs. LIME quantitative agreement (`80.3%` Top-3 overlap, Spearman $\rho=0.7906$, SHAP `2.7×` faster), and temporal leakage-free Regional Yield Estimator (`lightgbm_log` `log_space R² = 0.9273` across `3,249` unseen 2017–2020 test rows).
+  4. Verified all 10/10 tests (`test_treatment.py` + `test_crop.py`) pass cleanly.
+- **Key Scientific Discovery:** Clean accuracy alone cannot separate `RandomForest` (`99.32%`), `LightGBM` (`99.32%`), and `XGBoost` (`99.09%`) on `Crop_recommendation.csv`, but our sensor-noise stress test proved bagging (`RandomForest`) resists noisy farmer soil-testing-kit measurements by **+7.3% to +7.6%** over sequential boosting!
+
 ---
 
 ## 4. Viva & Presentation Q&A Bank
@@ -194,3 +195,13 @@
     - **A:** *"In agricultural decision support, hallucinated pesticide dosages or mismatched chemicals directly endanger crops, farmer finances, and soil ecosystems. Even our raw `llama2_data.csv` dataset contained four serious agronomic defects—including recommending Copper Oxychloride fungicide for viral Tomato Mosaic Virus (which fungicides cannot cure) and copy-pasted orchard tree-pruning instructions inside annual Corn rust. Building a schema-validated, agronomically audited JSON KB (`disease_treatment_kb.json`) with automated safety invariants (`validate_knowledge_base()`) guarantees zero hallucination, zero fungicides on viral/healthy leaves, and 100% source traceability."*
 13. **Q: How does Objective 2 protect a farmer when Objective 1 is uncertain between two visually similar diseases?**
     - **A:** *"When Objective 1 flags `is_uncertain=True` (calibrated confidence `< 55%` or top1–top2 margin `< 12%`), `TreatmentAdvisor` enters `UNCERTAIN_REVIEW_REQUIRED`: it explicitly sets `chemical_withheld=True` (withholding all chemical prescriptions), surfaces a side-by-side Diagnostic Comparison of the Top-2 candidates' distinguishing visual symptoms (e.g., tapered cigar-shaped lesions for Northern Corn Leaf Blight vs. strictly rectangular vein-bounded lesions for Gray Leaf Spot) alongside their weather-risk match, and recommends only zero-harm cultural sanitation plus photo/agronomist confirmation."*
+
+### F. Explainable Crop Recommendation, Counterfactuals & Yield (Objective 3)
+14. **Q: Why did you choose Random Forest over XGBoost and LightGBM when LightGBM tied it at 99.32% clean accuracy and had lower log-loss?**
+    - **A:** *"Because `Crop_recommendation.csv` is very clean, Random Forest (`99.32%`), LightGBM (`99.32%`), and XGBoost (`99.09%`) all saturate near 99% on clean test data. However, real farmer soil-testing kits and regional weather stations carry measurement error. Under our ±10% and ±15% Gaussian sensor-noise stress tests, Random Forest's variance-reducing bagging stayed at `96.27%` and `92.77%`, outperforming LightGBM (`91.27%` / `85.50%`) and XGBoost (`91.27%` / `85.18%`) by over +7 percentage points while still supporting exact TreeExplainer SHAP."*
+15. **Q: Why evaluate BOTH SHAP and LIME, and what did your comparison show?**
+    - **A:** *"Evaluating two distinct XAI families—game-theoretic exact TreeSHAP vs. perturbation-based local linear LIME—cross-validates explanation faithfulness. Across 44 held-out test samples, SHAP and LIME achieved `80.3%` Top-3 feature agreement and Spearman rank correlation $\rho = 0.7906$, confirming strong consensus on which soil/weather factors drive each crop choice, while TreeSHAP ran `2.7×` faster (`84 ms` vs `224 ms`) and is completely deterministic."*
+16. **Q: How do your "What-If" soil adjustment counterfactuals avoid giving unrealistic advice?**
+    - **A:** *"Our `SoilCounterfactualAdvisor` strictly locks uncontrollable climate variables (`temperature`, `humidity`, `rainfall`) and checks whether the farmer's climate falls inside the desired crop's agronomic envelope first. It then searches only over controllable soil parameters (`N, P, K, pH`) within realistic physical bounds to find the minimum normalized L1 amendment—warning honestly when climate prevents full suitability rather than suggesting impossible weather changes."*
+17. **Q: How did you prevent data leakage in the Indian Regional Crop Yield Estimator?**
+    - **A:** *"Three strict safeguards: first, we dropped `production` because `yield = production / area` trivially leaks the target; second, we excluded the 30-row static `state_soil_data.csv` because assigning 1 constant soil vector per state across 24 years simply memorizes state IDs; third, we evaluated on a strict temporal split (1997–2016 train → 2017–2020 unseen future test, `3,249` records), where log-transformed LightGBM achieved `0.9273` log-space $R^2$ (`0.9370` raw $R^2$)."*

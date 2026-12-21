@@ -1,0 +1,4 @@
+model,log_space_r2,log_space_rmse,raw_r2,raw_mae_t_per_ha,raw_rmse_t_per_ha,test_samples
+lightgbm_log,0.9273,0.2992,0.937,16.473,211.994,3249
+random_forest_log,0.9215,0.311,0.9747,9.715,134.236,3249
+hist_gradient_boosting_log,0.9163,0.3211,0.9416,15.873,204.211,3249

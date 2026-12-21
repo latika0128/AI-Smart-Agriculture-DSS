@@ -1,0 +1,9 @@
+{
+  "num_eval_samples": 44,
+  "top1_feature_agreement_pct": 65.91,
+  "mean_top3_feature_overlap_pct": 80.3,
+  "mean_spearman_rank_corr": 0.7906,
+  "mean_shap_latency_ms": 84.43,
+  "mean_lime_latency_ms": 224.0,
+  "shap_speedup_factor": 2.7
+}
