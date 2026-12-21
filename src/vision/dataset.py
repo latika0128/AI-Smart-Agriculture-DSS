@@ -4,16 +4,21 @@ from __future__ import annotations
 
 import csv
 import math
+import warnings
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 import torch
-from PIL import Image, ImageOps
+from PIL import Image, ImageFile, ImageOps
 from torch.utils.data import DataLoader, Dataset, WeightedRandomSampler
 from torchvision import transforms
 
 from .constants import PLANTDOC_CLASSES
+
+ImageFile.LOAD_TRUNCATED_IMAGES = True
+warnings.filterwarnings("ignore", message="Corrupt EXIF data.*", category=UserWarning)
+warnings.filterwarnings("ignore", message="Palette images with Transparency.*", category=UserWarning)
 
 
 class ManifestImageDataset(Dataset):
@@ -32,8 +37,29 @@ class ManifestImageDataset(Dataset):
 
     def __getitem__(self, idx: int):
         path, label, weight = self.samples[idx]
-        with Image.open(path) as img:
-            img = ImageOps.exif_transpose(img).convert("RGB")
+        try:
+            with Image.open(path) as img:
+                # Fast libjpeg DCT downscale for massive 5-11 MB web-scraped images
+                try:
+                    img.draft("RGB", (768, 768))
+                except Exception:
+                    pass
+                try:
+                    img = ImageOps.exif_transpose(img)
+                except Exception:
+                    pass
+                img = img.convert("RGB")
+                if max(img.size) > 768:
+                    img.thumbnail((768, 768), Image.Resampling.BILINEAR)
+        except Exception:
+            # Graceful fallback if a single scraped image is corrupted at decode time
+            fallback_idx = (idx + 1) % len(self.samples)
+            f_path, label, weight = self.samples[fallback_idx]
+            with Image.open(f_path) as img:
+                img = img.convert("RGB")
+                if max(img.size) > 768:
+                    img.thumbnail((768, 768), Image.Resampling.BILINEAR)
+
         if self.transform is not None:
             img = self.transform(img)
         return img, label, torch.tensor(weight, dtype=torch.float32)

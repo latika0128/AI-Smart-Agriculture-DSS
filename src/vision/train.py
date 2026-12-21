@@ -296,12 +296,14 @@ def main() -> None:
     val_ds = ManifestImageDataset(va_samples, transform=eval_tf)
 
     sampler = make_balanced_sampler(tr_samples, power=0.4)
+    loader_timeout = 120 if args.num_workers > 0 else 0
     train_loader = DataLoader(
         train_ds,
         batch_size=args.batch_size,
         sampler=sampler,
         num_workers=args.num_workers,
         pin_memory=(device.type == "cuda"),
+        timeout=loader_timeout,
     )
     val_loader = DataLoader(
         val_ds,
@@ -309,6 +311,7 @@ def main() -> None:
         shuffle=False,
         num_workers=args.num_workers,
         pin_memory=(device.type == "cuda"),
+        timeout=loader_timeout,
     )
 
     model, used_timm = build_model(
