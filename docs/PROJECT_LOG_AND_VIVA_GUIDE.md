@@ -2,7 +2,7 @@
 ## Master Work Plan, Progress Tracker & Viva Preparation Guide
 
 **Repository:** https://github.com/latika0128/AI-Smart-Agriculture-DSS  
-**Last Updated:** 2026-12-20  
+**Last Updated:** 2026-12-21  
 **Purpose:** Single source of truth tracking overall project completion, phase-by-phase work plan, technical decisions & alternatives, change logs, and ready-to-use Viva/presentation Q&A.
 
 ---
@@ -12,14 +12,14 @@
 | Phase | Scope / Deliverable | Weight | Status | Completion |
 | :--- | :--- | :---: | :--- | :---: |
 | **Phase 0** | Repo Architecture, GitHub Sync & Leakage-Free Data Audit | 10% | **Completed** | **100%** |
-| **Phase 1** | **Objective 1:** Real-Field Crop Disease Detection + Calibration + Grad-CAM | 30% | **Code Verified — Awaiting Colab GPU Run** | **55%** |
-| **Phase 2** | **Objective 2:** Treatment, Prevention & Safety-Gated Advisory KB | 15% | **Not Started** | **0%** |
-| **Phase 3** | **Objective 3:** Explainable Crop Recommendation (SHAP/LIME) + Yield Analytics | 20% | **Not Started** | **0%** |
-| **Phase 4** | Unified Decision Support System (Streamlit App + Local CPU Integration) | 15% | **Not Started** | **0%** |
-| **Phase 5** | Thesis Report Update, Ablation Tables, Figures & Final Viva Deck | 10% | **Not Started** | **0%** |
-| **TOTAL** | **Overall MTech Project Completion** | **100%** | **In Progress** | **~26.5%** |
+| **Phase 1** | **Objective 1:** Real-Field Crop Disease Detection + Calibration + Grad-CAM | 30% | **Completed (`82.67%` Test Acc / `99.11%` Top-3)** | **100%** |
+| **Phase 2** | **Objective 2:** Treatment, Prevention & Safety-Gated Advisory KB | 15% | **Next Up** | **0%** |
+| **Phase 3** | **Objective 3:** Explainable Crop Recommendation (SHAP/LIME) + Yield Analytics | 20% | **Upcoming** | **0%** |
+| **Phase 4** | Unified Decision Support System (Streamlit App + Local CPU Integration) | 15% | **Upcoming** | **0%** |
+| **Phase 5** | Thesis Report Update, Ablation Tables, Figures & Final Viva Deck | 10% | **Upcoming** | **0%** |
+| **TOTAL** | **Overall MTech Project Completion** | **100%** | **In Progress** | **40.0%** |
 
-> **Where We Stand Today:** All foundational engineering, data auditing, GitHub setup, and Objective 1 code verification are complete with zero syntax errors and zero data leakage. The critical path next is running **Phase 1B (Colab T4 GPU Training)** while we design and build **Phases 2 & 3** (which run directly on your local laptop CPU!).
+> **Where We Stand Today:** **Phases 0 & 1 (Objective 1) are 100% complete!** All Colab L4 GPU benchmarks, perceptual `dHash` manifests, calibration metrics, confusion matrices, and Grad-CAM overlays are verified and tracked in `artifacts/vision/`. Champion model: **`convnext_joint_plantdoc` (`82.67%` Test Acc | `0.8136` Macro-F1 | `99.11%` Top-3 Acc | `0.0681` ECE)**. Next milestone: **Phase 2 (Objective 2 — Curated Treatment & Safety-Gated Advisory KB)** locally on CPU!
 
 ---
 
@@ -34,30 +34,27 @@
 
 ---
 
-### Phase 1: Objective 1 — Real-Field Crop Disease Detection & Visual XAI — `[55% DONE]`
-**Compute:** Training on **Google Colab (T4 GPU)** (~35–60 min total); Inference on **Local CPU** (~0.5–1.5s/image).
+### Phase 1: Objective 1 — Real-Field Crop Disease Detection & Visual XAI — `[100% DONE]`
+**Compute:** Trained on **Google Colab Pro (L4 GPU)**; Champion checkpoint persisted in `Google Drive → MyDrive/MTech_Artifacts/vision/convnext_joint_plantdoc/best_model.pth`.
 
 - **1A. Modular Pipeline Engineering & Bug-Free Audit — `[100% DONE]`**
   - [x] Build 11 modular files in `src/vision/` (`constants`, `data_audit`, `dataset`, `models`, `losses`, `train`, `calibrate`, `evaluate`, `gradcam`, `predict`, `compare_runs`).
-  - [x] Patch cross-phase checkpoint guard in `train.py` so `phase3_plantdoc_polish` never overwrites a superior `phase2_finetune` checkpoint.
-  - [x] Patch MixUp/CutMix sample-weight blending in `dataset.py` & `train.py` so PlantWild `domain_weight=0.70` is honored in both sampler and loss.
-  - [x] Patch `swin_tiny` channel-last Grad-CAM permute condition in `gradcam.py`.
-  - [x] Patch Colab Step 4 Drive backup in `notebooks/Objective1_PlantDoc_Upgraded_Pipeline.ipynb`.
-- **1B. Colab GPU Execution & Controlled Benchmark Suite — `[PENDING — NEXT MILESTONE]`**
-  - [ ] Upload/sync `MTech` folder (including `data/raw/vision/archive (1).zip` and `plantwild.zip`) to Google Drive and open `notebooks/Objective1_PlantDoc_Upgraded_Pipeline.ipynb` on a Colab **T4 GPU** runtime.
-  - [ ] Run Step 1 (`data_audit` with Pillow enabled) to add perceptual `dHash` near-duplicate filtering and extract clean images to `/content/data`.
-  - [ ] Run **Model 1 (Baseline):** `ResNet18` (ImageNet → Clean PlantDoc) for clean thesis baseline.
-  - [ ] Run **Model 2 (Report Methodology):** `EfficientNet-B4` (ImageNet → Clean PlantDoc, 380×380).
-  - [ ] Run **Model 3 (Domain Transfer):** `ConvNeXt-Tiny` (PlantWild Stage-1 89-class → Clean PlantDoc).
-  - [ ] Run **Model 4 (Proposed Champion):** `ConvNeXt-Tiny` (PlantWild Stage-1 → Joint PlantDoc + Matched-27 + Pure-PlantDoc Polish).
-  - [ ] *(Optional High-Impact Upgrade)* Run **Model 5:** `EfficientNet-B4` (PlantWild Stage-1 → Joint + Polish) and evaluate a **2-model Soft-Voting Ensemble** (`ConvNeXt-Tiny + EfficientNet-B4`) for maximum thesis accuracy!
-- **1C. Calibration, Error Analysis & Artifact Sync — `[PENDING]`**
-  - [ ] Verify Temperature Scaling reduces validation/test ECE without changing top-1 accuracy.
-  - [ ] Verify 4-view TTA gains (`test_1x` vs `test_tta`) and generate `final_model_comparison.csv`.
-  - [ ] Inspect `test_top_confusions.csv`, confusion matrices, and save 6–8 publication-ready Grad-CAM overlays (both correct and failure cases!).
-  - [ ] Commit lightweight metrics/CSVs/plots from `artifacts/vision/` back to GitHub; keep `.pth` champion checkpoint backed up in Drive + local machine.
-
-> **Decision Gate 1 (After Colab Runs):** Choose the final deployed Objective 1 model (`ConvNeXt-Tiny Joint` vs. `ConvNeXt-Tiny + EfficientNet-B4 Ensemble`) based on held-out Test Accuracy, Macro-F1, ECE, and CPU inference latency.
+  - [x] Patch cross-phase checkpoint guard in `train.py` (directly prevented `phase3_plantdoc_polish` at `0.8088` from overwriting `phase2_finetune` Epoch 12 peak at `0.8204`!).
+  - [x] Patch MixUp/CutMix sample-weight blending in `dataset.py` & `train.py`.
+  - [x] Patch `swin_tiny` Grad-CAM check in `gradcam.py` + `img.draft(768)` / corrupt-EXIF guards for 5–11 MB PlantWild JPEGs.
+- **1B. Colab L4 GPU Execution & Verified Benchmark Suite — `[100% DONE]`**
+  - [x] Run Step 1 (`data_audit` with Pillow `dHash` enabled): Quarantined `28` PlantDoc entries (`18` MD5 label conflicts, `3` MD5 overlaps, `7` `dHash` near-duplicates) → `1,841 train / 458 val / 225 test`; excluded `486` PlantWild entries (`394` MD5 + `92` `dHash`) → `18,056` clean (`6,270` matched-27).
+  - [x] **Model 1 (`resnet18_clean`):** `55.56%` Acc (TTA) / `55.11%` (1x) | Macro-F1 `0.5106` | Top-3 `78.67%` | ECE `0.0814`.
+  - [x] **Model 2 (`effnet_b4_clean`, 380px):** `75.56%` Acc (TTA) / `75.11%` (1x) | Macro-F1 `0.7397` | Top-3 `95.11%` | ECE `0.0745`.
+  - [x] **Stage-1 (`convnext_plantwild_stage1`, 89 classes):** `78.85%` Val Acc | `0.7536` Val Macro-F1 across 89 real-world classes.
+  - [x] **Model 3 (`convnext_pw_to_plantdoc`):** `78.67%` Acc (1x) / `76.89%` (TTA) | Macro-F1 `0.7721` | Top-3 `97.33%` | ECE `0.0389–0.0483`.
+  - [x] **Model 4 — Champion (`convnext_joint_plantdoc`):** **`82.67%` Acc (1x & TTA)** | **Macro-F1 `0.8136`** | **Weighted-F1 `0.8271`** | **Top-3 `99.11%` (TTA) / `98.22%` (1x)** | **ECE `0.0681`** ($T = 1.0592$).
+  - [x] *Decision Gate 1 Resolved:* Selected `convnext_joint_plantdoc` as deployed Objective 1 champion (skipped optional Step 4 EffNet-B4 Joint to keep local CPU inference single-model & fast and move directly to Objectives 2 & 3).
+- **1C. Calibration, Error Analysis & Artifact Sync — `[100% DONE]`**
+  - [x] Verified Temperature Scaling ($T = 1.0592$) reduced validation NLL (`0.6065 → 0.6042`) and validation ECE (`0.0625 → 0.0596`).
+  - [x] Verified 4 perfect-F1 (`1.00`) classes (`Squash Powdery mildew`, `Strawberry leaf`, `grape leaf`, `grape leaf black rot`) and identified #1 confusion (`Corn leaf blight → Corn Gray leaf spot`, 5/39 errors — biologically similar intra-crop blight lesions).
+  - [x] Visually verified `artifacts/vision/gradcam_sample_gallery.png`: Grad-CAM cleanly isolated diseased lesions (including single late-blight leaflet out of 7) and triggered `[UNCERTAIN]` automatically at `52.9%` on a cluttered multi-leaf `Tomato Septoria` field photo.
+  - [x] Extracted and committed all 47 lightweight metrics/manifests/plots into GitHub (`artifacts/vision/` & `data/manifests/`).
 
 ---
 
@@ -141,6 +138,16 @@
   - *Cross-phase checkpointing:* Alternative was saving separate `phase1.pth`, `phase2.pth`, `phase3.pth` files (wastes Drive quota and complicates downstream `predict.py`). Tracking `global_best_score` guarantees one monotonic `best_model.pth` with phase/epoch metadata inside the checkpoint.
   - *MixUp sample weights:* Alternative was dropping `domain_weight` in the loss (`batch_weights=None`) and relying only on `WeightedRandomSampler`. Blending weights linearly by `lam` matches the convex combination of soft targets and preserves exact domain down-weighting on noisy web-scraped PlantWild samples.
 
+### Entry 3 — 2026-12-21 (Phase 1 Completed on Colab Pro L4 GPU — `82.67%` Champion Verified!)
+- **What Was Done:**
+  1. Hardened `src/vision/dataset.py` & `train.py` against 5–11 MB PlantWild JPEGs and corrupt EXIF headers (`LOAD_TRUNCATED_IMAGES=True`, `img.draft("RGB", (768, 768))`, guarded `exif_transpose`, `DataLoader` `timeout=120`), and hardened Colab notebook cells (`cd /content/AI-Smart-Agriculture-DSS &&`).
+  2. Completed full Objective 1 benchmark on Colab Pro **L4 GPU**: `resnet18_clean` (`55.56%`) → `effnet_b4_clean` (`75.56%`) → `convnext_plantwild_stage1` (`78.85%` on 89 PlantWild classes) → `convnext_pw_to_plantdoc` (`78.67%`) → **`convnext_joint_plantdoc` (`82.67%` Test Acc | `0.8136` Macro-F1 | `99.11%` Top-3 | `0.0681` ECE)**.
+  3. Unpacked all 47 result files (`artifacts/vision/` + `dHash`-audited `data/manifests/`) into the local repository and visually verified `artifacts/vision/gradcam_sample_gallery.png`.
+- **Key Technical Verification Wins:**
+  - Our cross-phase checkpoint guard in `train.py` directly preserved `phase2_finetune` Epoch 12 (`selection_score=0.8204`) when `phase3_plantdoc_polish` peaked at `0.8088`.
+  - Perceptual `dHash` caught **7 extra PlantDoc** + **92 extra PlantWild** near-duplicates missed by exact MD5.
+  - Error analysis showed the #1 confusion (`Corn leaf blight → Corn Gray leaf spot`, 5/39 errors) mirrors exact human annotator disagreements found in raw PlantDoc; all top confusions are intra-crop visually similar diseases, and 223/225 test leaves (`99.11%`) contain the true disease in Top-3.
+
 ---
 
 ## 4. Viva & Presentation Q&A Bank
@@ -171,4 +178,6 @@
 9. **Q: What is Temperature Scaling, why not Platt Scaling, and how does it help farmers?**
    - **A:** *"Modern neural networks are overconfident. Temperature scaling learns a single scalar `T > 0` on the validation set (`logits / T`) to minimize NLL and Expected Calibration Error (ECE). Unlike multi-parameter Platt scaling, a single scalar cannot overfit a 461-image validation set and never changes argmax accuracy. Honest probabilities enable our Uncertainty Gate (`confidence < 55%` or `top1 - top2 margin < 12%`) to pause single-chemical recommendations on ambiguous leaves."*
 10. **Q: Why Grad-CAM instead of LIME or SHAP for leaf images?**
-    - **A:** *"Perturbation-based image explainers like LIME-Image or Score-CAM require 50–500 forward passes per leaf (too slow for interactive farmer use). Grad-CAM requires only a single backward pass through the final spatial layer, runs in milliseconds, and visually verifies whether the model focused on diseased lesions rather than soil/background."*
+    - **A:** *"Perturbation-based image explainers like LIME-Image or Score-CAM require 50–500 forward passes per leaf (too slow for interactive farmer use). Grad-CAM requires only a single backward pass through the final spatial layer, runs in milliseconds, and visually verifies whether the model focused on diseased lesions rather than soil/background—as demonstrated in our gallery where Grad-CAM isolated a single late-blight leaflet among six healthy leaflets on the same branch."*
+11. **Q: Why did your cleaned ResNet18 baseline (`55.56%`) score lower than your legacy raw ResNet18 (`63.14%`), and what were your champion's hardest error cases?**
+    - **A:** *"Removing 28 leaked/conflicting PlantDoc entries (18 MD5 label conflicts, 3 MD5 train–test overlaps, and 7 perceptual dHash near-duplicates) eliminated artificially easy memorized test images, exposing the true 55.56% ResNet18 baseline. Our ConvNeXt-Tiny + PlantWild Joint model achieved a genuine +27.11% gain to 82.67% Top-1 (`0.8136` Macro-F1, `99.11%` Top-3). Across all 225 test leaves, the #1 confusion (5 of 39 errors) was Corn leaf blight vs. Corn Gray leaf spot—two elongated necrotic corn leaf diseases that even raw PlantDoc's human annotators mislabeled identically across 3 duplicate pairs—and all top confusions occurred strictly within the same crop, where our 99.11% Top-3 coverage and Uncertainty Gate protect downstream treatment recommendations."*

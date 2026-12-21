@@ -2,11 +2,11 @@
   "plantdoc": {
     "raw_total": 2552,
     "unreadable_count": 0,
-    "clean_train_full": 2306,
-    "clean_train": 1845,
-    "clean_val": 461,
+    "clean_train_full": 2299,
+    "clean_train": 1841,
+    "clean_val": 458,
     "clean_test": 225,
-    "quarantined_count": 21,
+    "quarantined_count": 28,
     "quarantined": [
       {
         "orig_split": "test",
@@ -14,7 +14,7 @@
         "label_idx": 5,
         "source_path": "PlantDoc-Dataset/test/Blueberry leaf/Blueberry leaf (1).jpg",
         "md5": "ba5dcc6822fe97d13578703e2988b2ce",
-        "dhash": "",
+        "dhash": "0c38600c0ccf8ffb",
         "reason": "md5_train_test_overlap"
       },
       {
@@ -23,7 +23,7 @@
         "label_idx": 7,
         "source_path": "PlantDoc-Dataset/test/Corn Gray leaf spot/Corn Gray leaf spot (1).jpg",
         "md5": "43ba8a87d9053032195c7c59bc01f1fc",
-        "dhash": "",
+        "dhash": "ca72b30907074178",
         "reason": "md5_label_conflict"
       },
       {
@@ -32,7 +32,7 @@
         "label_idx": 8,
         "source_path": "PlantDoc-Dataset/train/Corn leaf blight/Corn leaf blight (121).jpg",
         "md5": "43ba8a87d9053032195c7c59bc01f1fc",
-        "dhash": "",
+        "dhash": "ca72b30907074178",
         "reason": "md5_label_conflict"
       },
       {
@@ -41,7 +41,7 @@
         "label_idx": 8,
         "source_path": "PlantDoc-Dataset/test/Corn leaf blight/Corn leaf blight (10).jpg",
         "md5": "a5c506de47aa579eb224f2c2c398fb7f",
-        "dhash": "",
+        "dhash": "0703012323230383",
         "reason": "md5_label_conflict"
       },
       {
@@ -50,7 +50,7 @@
         "label_idx": 7,
         "source_path": "PlantDoc-Dataset/train/Corn Gray leaf spot/Corn Gray leaf spot (20).jpg",
         "md5": "a5c506de47aa579eb224f2c2c398fb7f",
-        "dhash": "",
+        "dhash": "0703012323230383",
         "reason": "md5_label_conflict"
       },
       {
@@ -59,7 +59,7 @@
         "label_idx": 8,
         "source_path": "PlantDoc-Dataset/test/Corn leaf blight/Corn leaf blight (7).jpg",
         "md5": "8edd2518767e8b140ffe3c6f3d37609d",
-        "dhash": "",
+        "dhash": "767e76775f1f1a12",
         "reason": "md5_label_conflict"
       },
       {
@@ -68,7 +68,7 @@
         "label_idx": 7,
         "source_path": "PlantDoc-Dataset/train/Corn Gray leaf spot/Corn Gray leaf spot (12).jpg",
         "md5": "8edd2518767e8b140ffe3c6f3d37609d",
-        "dhash": "",
+        "dhash": "767e76775f1f1a12",
         "reason": "md5_label_conflict"
       },
       {
@@ -77,7 +77,7 @@
         "label_idx": 11,
         "source_path": "PlantDoc-Dataset/test/Potato leaf early blight/Potato leaf early blight (2).jpg",
         "md5": "ce0ad99cdbbf5dedccd96061c88a6d99",
-        "dhash": "",
+        "dhash": "e9ddbe3717373711",
         "reason": "md5_label_conflict"
       },
       {
@@ -86,7 +86,7 @@
         "label_idx": 12,
         "source_path": "PlantDoc-Dataset/train/Potato leaf late blight/Potato leaf late blight (19).jpg",
         "md5": "ce0ad99cdbbf5dedccd96061c88a6d99",
-        "dhash": "",
+        "dhash": "e9ddbe3717373711",
         "reason": "md5_label_conflict"
       },
       {
@@ -95,7 +95,7 @@
         "label_idx": 12,
         "source_path": "PlantDoc-Dataset/test/Potato leaf late blight/Potato leaf late blight (1).jpg",
         "md5": "f163947415e9d4e42bdc23720bec8a49",
-        "dhash": "",
+        "dhash": "60e0f4f6eeb8f0e0",
         "reason": "md5_label_conflict"
       },
       {
@@ -104,7 +104,7 @@
         "label_idx": 11,
         "source_path": "PlantDoc-Dataset/train/Potato leaf early blight/Potato leaf early blight (13).jpg",
         "md5": "f163947415e9d4e42bdc23720bec8a49",
-        "dhash": "",
+        "dhash": "60e0f4f6eeb8f0e0",
         "reason": "md5_label_conflict"
       },
       {
@@ -113,7 +113,7 @@
         "label_idx": 12,
         "source_path": "PlantDoc-Dataset/test/Potato leaf late blight/Potato leaf late blight (4).jpg",
         "md5": "e4aff68ead58ba22a411c93db3a630af",
-        "dhash": "",
+        "dhash": "96cc8f9f9c8cd8d8",
         "reason": "md5_label_conflict"
       },
       {
@@ -122,7 +122,7 @@
         "label_idx": 11,
         "source_path": "PlantDoc-Dataset/train/Potato leaf early blight/Potato leaf early blight (24).jpg",
         "md5": "e4aff68ead58ba22a411c93db3a630af",
-        "dhash": "",
+        "dhash": "96cc8f9f9c8cd8d8",
         "reason": "md5_label_conflict"
       },
       {
@@ -131,7 +131,7 @@
         "label_idx": 12,
         "source_path": "PlantDoc-Dataset/test/Potato leaf late blight/Potato leaf late blight (6).jpg",
         "md5": "bd890a743a88bd8a8a3046bc74a3eda3",
-        "dhash": "",
+        "dhash": "71f8f8f1e1e17332",
         "reason": "md5_label_conflict"
       },
       {
@@ -140,7 +140,7 @@
         "label_idx": 11,
         "source_path": "PlantDoc-Dataset/train/Potato leaf early blight/Potato leaf early blight (70).jpg",
         "md5": "bd890a743a88bd8a8a3046bc74a3eda3",
-        "dhash": "",
+        "dhash": "71f8f8f1e1e17332",
         "reason": "md5_label_conflict"
       },
       {
@@ -149,7 +149,7 @@
         "label_idx": 18,
         "source_path": "PlantDoc-Dataset/test/Tomato Septoria leaf spot/Tomato Septoria leaf spot (9).jpg",
         "md5": "3311a7162f523ef7dc4f5b02033d6ecf",
-        "dhash": "",
+        "dhash": "3e1e0cbc3d755c4d",
         "reason": "md5_train_test_overlap"
       },
       {
@@ -158,7 +158,7 @@
         "label_idx": 20,
         "source_path": "PlantDoc-Dataset/test/Tomato leaf bacterial spot/Tomato leaf bacterial spot (9).jpg",
         "md5": "1fc7b6d3ecba2fe90bbf8f6078fd7e45",
-        "dhash": "",
+        "dhash": "f3e9c9c68a8b3bb7",
         "reason": "md5_label_conflict"
       },
       {
@@ -167,7 +167,7 @@
         "label_idx": 18,
         "source_path": "PlantDoc-Dataset/train/Tomato Septoria leaf spot/Tomato Septoria leaf spot (109).jpg",
         "md5": "1fc7b6d3ecba2fe90bbf8f6078fd7e45",
-        "dhash": "",
+        "dhash": "f3e9c9c68a8b3bb7",
         "reason": "md5_label_conflict"
       },
       {
@@ -176,7 +176,7 @@
         "label_idx": 23,
         "source_path": "PlantDoc-Dataset/test/Tomato leaf yellow virus/Tomato leaf yellow virus (6).jpg",
         "md5": "5b4163adb2bd89b453328e8063b16f37",
-        "dhash": "",
+        "dhash": "94d0cecccece8e8e",
         "reason": "md5_train_test_overlap"
       },
       {
@@ -185,7 +185,7 @@
         "label_idx": 11,
         "source_path": "PlantDoc-Dataset/train/Potato leaf early blight/Potato leaf early blight (14).jpg",
         "md5": "33eb423bdbbc3a6ce8941be10a278a72",
-        "dhash": "",
+        "dhash": "0691808424101012",
         "reason": "md5_label_conflict"
       },
       {
@@ -194,16 +194,79 @@
         "label_idx": 12,
         "source_path": "PlantDoc-Dataset/train/Potato leaf late blight/Potato leaf late blight (11).jpg",
         "md5": "33eb423bdbbc3a6ce8941be10a278a72",
-        "dhash": "",
+        "dhash": "0691808424101012",
         "reason": "md5_label_conflict"
+      },
+      {
+        "orig_split": "train",
+        "label": "Apple Scab Leaf",
+        "label_idx": 0,
+        "source_path": "PlantDoc-Dataset/train/Apple Scab Leaf/Apple Scab Leaf (7).jpg",
+        "md5": "3078267e98bbe0dd98fa93c7a488ede9",
+        "dhash": "2070f0e0e4f0f838",
+        "reason": "dhash_train_test_overlap"
+      },
+      {
+        "orig_split": "train",
+        "label": "Peach leaf",
+        "label_idx": 10,
+        "source_path": "PlantDoc-Dataset/train/Peach leaf/Peach leaf (57).jpg",
+        "md5": "2773bca3def1f96986604727ef240bae",
+        "dhash": "3870f0e0e0e0e038",
+        "reason": "dhash_train_test_overlap"
+      },
+      {
+        "orig_split": "train",
+        "label": "Strawberry leaf",
+        "label_idx": 16,
+        "source_path": "PlantDoc-Dataset/train/Strawberry leaf/Strawberry leaf (78).jpg",
+        "md5": "4c723e25ffdac3f7822332b815014869",
+        "dhash": "307070f0c0f07032",
+        "reason": "dhash_train_test_overlap"
+      },
+      {
+        "orig_split": "train",
+        "label": "Tomato Early blight leaf",
+        "label_idx": 17,
+        "source_path": "PlantDoc-Dataset/train/Tomato Early blight leaf/Tomato Early blight leaf (39).jpg",
+        "md5": "d2c45e81c5de5a2f731829ed491e8df5",
+        "dhash": "f76343c7524ecec2",
+        "reason": "dhash_train_test_overlap"
+      },
+      {
+        "orig_split": "train",
+        "label": "Tomato leaf late blight",
+        "label_idx": 21,
+        "source_path": "PlantDoc-Dataset/train/Tomato leaf late blight/Tomato leaf late blight (39).jpg",
+        "md5": "f1701ac8b7174afad0e184b51ee71507",
+        "dhash": "e3c787070f274ecc",
+        "reason": "dhash_train_test_overlap"
+      },
+      {
+        "orig_split": "train",
+        "label": "Tomato leaf",
+        "label_idx": 19,
+        "source_path": "PlantDoc-Dataset/train/Tomato leaf/Tomato leaf (10).jpg",
+        "md5": "fc3c4dcda0c4d12ed4532d8dcd68020b",
+        "dhash": "303070f0e0707030",
+        "reason": "dhash_train_test_overlap"
+      },
+      {
+        "orig_split": "train",
+        "label": "Tomato leaf",
+        "label_idx": 19,
+        "source_path": "PlantDoc-Dataset/train/Tomato leaf/Tomato leaf (45).jpg",
+        "md5": "044baa4e16f5167d7c5d5809f58d4d50",
+        "dhash": "60c0c0e0f8f8fc38",
+        "reason": "dhash_train_test_overlap"
       }
     ],
-    "pil_dhash_enabled": false
+    "pil_dhash_enabled": true
   },
   "plantwild": {
-    "clean_total": 18148,
-    "matched_27_total": 6339,
-    "excluded_count": 394,
+    "clean_total": 18056,
+    "matched_27_total": 6270,
+    "excluded_count": 486,
     "unreadable_count": 0
   }
 }

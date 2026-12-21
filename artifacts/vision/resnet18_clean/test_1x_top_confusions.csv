@@ -1,0 +1,26 @@
+true,predicted,count
+Cherry leaf,Apple leaf,7
+Apple Scab Leaf,Potato leaf early blight,4
+Blueberry leaf,Soyabean leaf,4
+Tomato leaf bacterial spot,Tomato Septoria leaf spot,4
+Tomato leaf late blight,Potato leaf late blight,4
+Apple Scab Leaf,Tomato Septoria leaf spot,2
+Apple rust leaf,Potato leaf early blight,2
+Apple rust leaf,grape leaf black rot,2
+Blueberry leaf,Apple leaf,2
+Corn leaf blight,Corn Gray leaf spot,2
+Tomato leaf,Bell_pepper leaf,2
+Tomato leaf,Raspberry leaf,2
+Tomato leaf bacterial spot,Bell_pepper leaf spot,2
+Tomato leaf mosaic virus,Potato leaf late blight,2
+Tomato leaf mosaic virus,Tomato Septoria leaf spot,2
+Tomato leaf mosaic virus,Tomato mold leaf,2
+Tomato mold leaf,Potato leaf late blight,2
+Apple Scab Leaf,Apple rust leaf,1
+Apple Scab Leaf,Soyabean leaf,1
+Apple Scab Leaf,Squash Powdery mildew leaf,1
+Apple leaf,Potato leaf early blight,1
+Apple rust leaf,Apple Scab Leaf,1
+Bell_pepper leaf,Bell_pepper leaf spot,1
+Bell_pepper leaf,Soyabean leaf,1
+Bell_pepper leaf,Tomato leaf late blight,1

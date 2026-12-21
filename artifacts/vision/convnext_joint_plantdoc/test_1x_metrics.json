@@ -1,0 +1,8 @@
+{
+  "accuracy": 0.8267,
+  "macro_f1": 0.8136,
+  "weighted_f1": 0.8271,
+  "top3_accuracy": 0.9822,
+  "ece": 0.0681,
+  "num_samples": 225
+}

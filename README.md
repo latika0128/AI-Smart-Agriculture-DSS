@@ -34,6 +34,19 @@ MTech/
     └── vision/                         # Objective 1 modular Python package
 ```
 
+## Objective 1 Verified Benchmarks (Leakage-Free PlantDoc Test, `n = 225`)
+
+Audited via exact MD5 + perceptual `dHash` (`28` quarantined in PlantDoc → `1,841 train / 458 val / 225 test`; `486` excluded in PlantWild → `18,056` clean / `6,270` matched-27):
+
+| Run | Backbone | Strategy | Eval | Test Acc | Macro-F1 | Top-3 Acc | ECE |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| `resnet18_clean` | ResNet18 | Clean PlantDoc (224px) | TTA | 55.56% | 0.5029 | 78.67% | 0.0814 |
+| `effnet_b4_clean` | EfficientNet-B4 | Clean PlantDoc (380px) | TTA | 75.56% | 0.7397 | 95.11% | 0.0745 |
+| `convnext_pw_to_plantdoc` | ConvNeXt-Tiny | PlantWild Stage-1 → PlantDoc | 1x | 78.67% | 0.7721 | 96.44% | 0.0483 |
+| **`convnext_joint_plantdoc`** | **ConvNeXt-Tiny** | **Stage-1 → Joint-27 + Polish** | **1x / TTA** | **82.67%** | **0.8136** | **98.22% / 99.11%** | **0.0681** |
+
+See [final_model_comparison.csv](artifacts/vision/final_model_comparison.csv), [gradcam_sample_gallery.png](artifacts/vision/gradcam_sample_gallery.png), and [PROJECT_LOG_AND_VIVA_GUIDE.md](docs/PROJECT_LOG_AND_VIVA_GUIDE.md) for full details.
+
 ## Objective 1 Quickstart (Google Colab GPU)
 
 1. Audit & extract clean, leakage-free datasets (PlantDoc `2,306 train / 225 test` + PlantWild `18,148` images):
