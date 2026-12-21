@@ -1,9 +1,9 @@
 # AI-Based Smart Agriculture Decision Support System (MTech)
 
 Modular decision-support system covering three core objectives:
-1. **Crop Disease Detection** from real-world leaf images using deep learning + Grad-CAM visual explanations (`src/vision/`)
-2. **Treatment & Prevention Recommendations** from a curated agricultural knowledge base *(upcoming)*
-3. **Explainable Crop Recommendation** from soil & weather parameters using SHAP/LIME *(upcoming)*
+1. **Crop Disease Detection** from real-world leaf images using deep learning + Grad-CAM visual explanations (`src/vision/`) — **Done (`82.67%` Test Acc / `99.11%` Top-3)**
+2. **Treatment & Prevention Recommendations** from an audited, safety-gated 27-class agricultural knowledge base (`src/treatment/`) — **Done (27/27 classes, weather-risk & uncertainty gating)**
+3. **Explainable Crop Recommendation** from soil & weather parameters using SHAP/LIME (`src/crop/`) *(upcoming)*
 
 ## Repository Structure
 
@@ -14,8 +14,10 @@ MTech/
 ├── README.md
 ├── requirements.txt
 ├── artifacts/
+│   ├── treatment/                      # Objective 2 KB audit summary
 │   └── vision/                         # Trained checkpoints (gitignored) & evaluation metrics
 ├── data/
+│   ├── knowledge_base/                 # Audited 27-class disease treatment JSON KB
 │   ├── manifests/                      # Audited leakage-free train/val/test CSV manifests & audit_report.json
 │   └── raw/                            # Raw datasets & zip archives (gitignored)
 │       ├── crop/
@@ -30,8 +32,11 @@ MTech/
 ├── notebooks/
 │   ├── Objective1_PlantDoc_Upgraded_Pipeline.ipynb
 │   └── legacy/                         # Original exploratory Colab notebooks
-└── src/
-    └── vision/                         # Objective 1 modular Python package
+├── src/
+│   ├── treatment/                      # Objective 2 curated KB, weather-risk & safety-gated advisor
+│   └── vision/                         # Objective 1 modular Python package
+└── tests/
+    └── test_treatment.py               # Objective 2 safety & schema unit tests
 ```
 
 ## Objective 1 Verified Benchmarks (Leakage-Free PlantDoc Test, `n = 225`)

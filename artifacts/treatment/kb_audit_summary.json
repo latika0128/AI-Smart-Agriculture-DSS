@@ -1,0 +1,38 @@
+{
+  "kb_path": "data\\knowledge_base\\disease_treatment_kb.json",
+  "validation_errors": [],
+  "version": "1.0.0",
+  "last_updated": "2026-12-21",
+  "total_classes": 27,
+  "diseased_classes": 17,
+  "healthy_classes": 10,
+  "validation_status": "PASSED (0 schema or safety invariant errors)",
+  "audit_summary": {
+    "raw_sources_inspected": {
+      "llama2_data.csv": {
+        "present": true,
+        "rows": 1898
+      },
+      "Dataset of Tomato Plant Diseases.csv": {
+        "present": true,
+        "rows": 46
+      }
+    },
+    "plantdoc_coverage_in_raw_csvs": {
+      "total_plantdoc_classes": 27,
+      "diseased_classes": 17,
+      "healthy_classes": 10,
+      "diseased_matched_in_raw_csvs": 16,
+      "diseased_missing_in_raw_csvs": [
+        "grape leaf black rot"
+      ],
+      "healthy_missing_in_raw_csvs": 10
+    },
+    "raw_data_defects_corrected": [
+      "Removed erroneous Copper Oxychloride fungicide recommendation for viral Tomato Mosaic Virus (ToMV) present in llama2_data.csv; aligned with Dataset of Tomato Plant Diseases.csv stating fungicides do NOT treat viruses.",
+      "Removed copy-pasted orchard tree-pruning / autumn leaf-raking instructions erroneously attached to annual Maize (Corn) rust in llama2_data.csv.",
+      "Corrected Solanaceous vs. Cruciferous crop-rotation typo in Capsicum leaf spot and fixed corrupted token/spelling artifacts ('Applicat the rateion', 'Trichogramsma harzianum' -> 'Trichoderma harzianum', non-breaking spaces '\\xa0').",
+      "Curated missing Grape Black Rot (Guignardia bidwellii) and all 10 healthy crop preventive protocols from ICAR/Cornell/UC IPM extension references."
+    ]
+  }
+}

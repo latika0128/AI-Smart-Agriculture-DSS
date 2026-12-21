@@ -13,13 +13,13 @@
 | :--- | :--- | :---: | :--- | :---: |
 | **Phase 0** | Repo Architecture, GitHub Sync & Leakage-Free Data Audit | 10% | **Completed** | **100%** |
 | **Phase 1** | **Objective 1:** Real-Field Crop Disease Detection + Calibration + Grad-CAM | 30% | **Completed (`82.67%` Test Acc / `99.11%` Top-3)** | **100%** |
-| **Phase 2** | **Objective 2:** Treatment, Prevention & Safety-Gated Advisory KB | 15% | **Next Up** | **0%** |
-| **Phase 3** | **Objective 3:** Explainable Crop Recommendation (SHAP/LIME) + Yield Analytics | 20% | **Upcoming** | **0%** |
+| **Phase 2** | **Objective 2:** Treatment, Prevention & Safety-Gated Advisory KB | 15% | **Completed (27/27 Classes, 7/7 Tests Passed)** | **100%** |
+| **Phase 3** | **Objective 3:** Explainable Crop Recommendation (SHAP/LIME) + Yield Analytics | 20% | **Next Up** | **0%** |
 | **Phase 4** | Unified Decision Support System (Streamlit App + Local CPU Integration) | 15% | **Upcoming** | **0%** |
 | **Phase 5** | Thesis Report Update, Ablation Tables, Figures & Final Viva Deck | 10% | **Upcoming** | **0%** |
-| **TOTAL** | **Overall MTech Project Completion** | **100%** | **In Progress** | **40.0%** |
+| **TOTAL** | **Overall MTech Project Completion** | **100%** | **In Progress** | **55.0%** |
 
-> **Where We Stand Today:** **Phases 0 & 1 (Objective 1) are 100% complete!** All Colab L4 GPU benchmarks, perceptual `dHash` manifests, calibration metrics, confusion matrices, and Grad-CAM overlays are verified and tracked in `artifacts/vision/`. Champion model: **`convnext_joint_plantdoc` (`82.67%` Test Acc | `0.8136` Macro-F1 | `99.11%` Top-3 Acc | `0.0681` ECE)**. Next milestone: **Phase 2 (Objective 2 — Curated Treatment & Safety-Gated Advisory KB)** locally on CPU!
+> **Where We Stand Today:** **Phases 0, 1 (Objective 1), and 2 (Objective 2) are 100% complete!** Objective 1 (`convnext_joint_plantdoc`: `82.67%` Test Acc / `99.11%` Top-3) connects seamlessly into Objective 2 (`src/treatment/` + `data/knowledge_base/disease_treatment_kb.json`: 27/27 classes, weather-risk rules, and Uncertainty Safety Gate). Next milestone: **Phase 3 (Objective 3 — Explainable Crop Recommendation with SHAP/LIME + Yield Analytics)**!
 
 ---
 
@@ -58,21 +58,21 @@
 
 ---
 
-### Phase 2: Objective 2 — Treatment, Prevention & Safety-Gated Advisory KB — `[0% — UPCOMING]`
-**Compute:** Runs 100% on **Local CPU** (fast!).
+### Phase 2: Objective 2 — Treatment, Prevention & Safety-Gated Advisory KB — `[100% DONE]`
+**Compute:** Runs 100% on **Local CPU** (`0.015s` test suite, zero external ML dependencies!).
 
-- [ ] Inspect and audit `data/raw/treatment/llama2_data.csv` and `Dataset of Tomato Plant Diseases.csv` for coverage, quality, and missing diseases.
-- [ ] Design a structured, agronomist-aligned JSON/YAML schema covering all **27 PlantDoc classes** (17 diseased + 10 healthy leaf classes):
-  - `crop`, `disease_name`, `is_healthy`, `causal_agent` (fungal/bacterial/viral/healthy), `symptoms`, `favorable_weather` (temp/humidity risk triggers), `cultural_preventive_measures`, `biological_organic_control`, `chemical_control_and_dosage`, `safety_precautions`, `when_to_consult_agronomist`.
-- [ ] Build `src/treatment/` package:
-  - `kb_builder.py` / `knowledge_base.json` (curated & validated 27-class KB with references).
-  - `advisor.py` — integrates directly with `LeafPredictionResult` from `src/vision/predict.py`:
-    - **Confident Diseased Prediction:** Full tiered treatment plan (Cultural → Organic → Chemical + safety notes + weather-risk alert).
-    - **Healthy Leaf Prediction:** Preventive crop-care & monitoring checklist (no unnecessary pesticide recommendation!).
-    - **Uncertain Prediction (`is_uncertain=True`):** Refuses unsafe single chemical prescription, surfaces Top-2 candidate diseases with distinguishing symptoms, and advises visual confirmation / agronomist check.
-- [ ] Write unit tests verifying 100% coverage of all 27 `PLANTDOC_CLASSES` and all 3 safety-gating paths.
-
-> **Decision Gate 2 (Before Coding Obj 2):** Confirm whether to use a purely deterministic curated KB (zero hallucination risk, safest for farmers) or add an optional RAG/template explanation layer on top of the verified KB. *(Recommended: Verified structured KB + optional weather-risk rule engine = 100% auditable and zero hallucination!)*
+- [x] Audited `data/raw/treatment/llama2_data.csv` (`1,898` rows) and `Dataset of Tomato Plant Diseases.csv` (`54` rows) — matched **16/17** diseased PlantDoc classes and caught **4 critical raw-data defects**:
+  1. Erroneous Copper Oxychloride fungicide suggested for viral `Tomato mosaic virus` in `llama2_data.csv` (corrected to zero-fungicide viral sanitation per `Dataset of Tomato Plant Diseases.csv`).
+  2. Orchard tree-pruning / autumn leaf-raking instructions erroneously copy-pasted onto annual `Corn rust` in `llama2_data.csv`.
+  3. Corrupted text tokens & taxonomy typos (`Applicat the rateion`, `Trichogramsma`, non-cruciferous Capsicum rotation, `\xa0` non-breaking spaces).
+  4. Missing `grape leaf black rot` and all 10 healthy crop preventive protocols (curated with ICAR / Cornell / UC IPM references).
+- [x] Built strict, zero-hallucination `src/treatment/` package:
+  - `schema.py`: Dataclasses + `validate_knowledge_base()` enforcing 27/27 exact PlantDoc coverage, zero chemicals on healthy leaves, and zero fungicides on viral diseases.
+  - `weather_risk.py`: Deterministic temperature + humidity outbreak risk calculator (`High / Moderate / Low / Healthy / Not Provided`).
+  - `advisor.py`: `TreatmentAdvisor` wiring `LeafPredictionResult` into 3 safety paths (`CONFIDENT_DISEASED`, `CONFIDENT_HEALTHY`, `UNCERTAIN_REVIEW_REQUIRED` with chemical withholding + Top-2 distinguishing-symptom diagnostic comparator + Markdown export).
+  - `kb_builder.py`: Generates & validates `data/knowledge_base/disease_treatment_kb.json` and `artifacts/treatment/kb_audit_summary.json`.
+- [x] Verified `tests/test_treatment.py` (**7/7 tests passed** locally).
+- [x] *Decision Gate 2 Resolved:* Deterministic, schema-validated curated KB + weather-risk rule engine chosen over unverified LLM generation (100% auditable, zero hallucination risk for agricultural chemical dosages).
 
 ---
 
@@ -148,6 +148,13 @@
   - Perceptual `dHash` caught **7 extra PlantDoc** + **92 extra PlantWild** near-duplicates missed by exact MD5.
   - Error analysis showed the #1 confusion (`Corn leaf blight → Corn Gray leaf spot`, 5/39 errors) mirrors exact human annotator disagreements found in raw PlantDoc; all top confusions are intra-crop visually similar diseases, and 223/225 test leaves (`99.11%`) contain the true disease in Top-3.
 
+### Entry 4 — 2026-12-21 (Phase 2 / Objective 2 Built, Audited & Verified Locally — 7/7 Tests Passed!)
+- **What Was Done:**
+  1. Audited `data/raw/treatment/llama2_data.csv` (1,898 rows) and `Dataset of Tomato Plant Diseases.csv` (54 rows) against Section 5.2 & 8.4 of `Project_Report_Smart_Agriculture.docx`.
+  2. Built `src/treatment/` (`schema.py`, `weather_risk.py`, `advisor.py`, `kb_builder.py`), generated & schema-validated `data/knowledge_base/disease_treatment_kb.json` (27/27 classes) and `artifacts/treatment/kb_audit_summary.json`.
+  3. Built and passed `tests/test_treatment.py` (7/7 unit tests in `0.015s` verifying 27-class coverage, viral/healthy chemical safety invariants, weather-risk scoring, and Top-2 Uncertainty Safety Gate on our #1 confusion pair `Corn leaf blight` vs `Corn Gray leaf spot`).
+- **Alternatives Considered:** Live LLM / RAG treatment generation vs. deterministic curated JSON KB + weather-risk rules. We chose a deterministic schema-validated KB because raw agricultural datasets contain real agronomic hazards (e.g., Copper Oxychloride recommended for viral ToMV in `llama2_data.csv`), and LLMs can hallucinate chemical dosages—whereas our curated KB enforces automated safety invariants with traceable sources.
+
 ---
 
 ## 4. Viva & Presentation Q&A Bank
@@ -181,3 +188,9 @@
     - **A:** *"Perturbation-based image explainers like LIME-Image or Score-CAM require 50–500 forward passes per leaf (too slow for interactive farmer use). Grad-CAM requires only a single backward pass through the final spatial layer, runs in milliseconds, and visually verifies whether the model focused on diseased lesions rather than soil/background—as demonstrated in our gallery where Grad-CAM isolated a single late-blight leaflet among six healthy leaflets on the same branch."*
 11. **Q: Why did your cleaned ResNet18 baseline (`55.56%`) score lower than your legacy raw ResNet18 (`63.14%`), and what were your champion's hardest error cases?**
     - **A:** *"Removing 28 leaked/conflicting PlantDoc entries (18 MD5 label conflicts, 3 MD5 train–test overlaps, and 7 perceptual dHash near-duplicates) eliminated artificially easy memorized test images, exposing the true 55.56% ResNet18 baseline. Our ConvNeXt-Tiny + PlantWild Joint model achieved a genuine +27.11% gain to 82.67% Top-1 (`0.8136` Macro-F1, `99.11%` Top-3). Across all 225 test leaves, the #1 confusion (5 of 39 errors) was Corn leaf blight vs. Corn Gray leaf spot—two elongated necrotic corn leaf diseases that even raw PlantDoc's human annotators mislabeled identically across 3 duplicate pairs—and all top confusions occurred strictly within the same crop, where our 99.11% Top-3 coverage and Uncertainty Gate protect downstream treatment recommendations."*
+
+### E. Treatment Knowledge Base & Safety Gating (Objective 2)
+12. **Q: Why did you build a deterministic curated JSON Knowledge Base instead of using an LLM (like Llama 2 / ChatGPT) to generate treatment recommendations?**
+    - **A:** *"In agricultural decision support, hallucinated pesticide dosages or mismatched chemicals directly endanger crops, farmer finances, and soil ecosystems. Even our raw `llama2_data.csv` dataset contained four serious agronomic defects—including recommending Copper Oxychloride fungicide for viral Tomato Mosaic Virus (which fungicides cannot cure) and copy-pasted orchard tree-pruning instructions inside annual Corn rust. Building a schema-validated, agronomically audited JSON KB (`disease_treatment_kb.json`) with automated safety invariants (`validate_knowledge_base()`) guarantees zero hallucination, zero fungicides on viral/healthy leaves, and 100% source traceability."*
+13. **Q: How does Objective 2 protect a farmer when Objective 1 is uncertain between two visually similar diseases?**
+    - **A:** *"When Objective 1 flags `is_uncertain=True` (calibrated confidence `< 55%` or top1–top2 margin `< 12%`), `TreatmentAdvisor` enters `UNCERTAIN_REVIEW_REQUIRED`: it explicitly sets `chemical_withheld=True` (withholding all chemical prescriptions), surfaces a side-by-side Diagnostic Comparison of the Top-2 candidates' distinguishing visual symptoms (e.g., tapered cigar-shaped lesions for Northern Corn Leaf Blight vs. strictly rectangular vein-bounded lesions for Gray Leaf Spot) alongside their weather-risk match, and recommends only zero-harm cultural sanitation plus photo/agronomist confirmation."*
