@@ -304,12 +304,17 @@ def render_tab1_diagnosis(advisor: TreatmentAdvisor) -> None:
             "Meanwhile, you can test the full **Obj 1 → Obj 2 Safety-Gated Advisory Workflow** in Interactive Demo Mode below."
         )
 
-    col_cfg1, col_cfg2, col_cfg3 = st.columns([2, 1, 1])
+    col_cfg1, col_cfg2, col_cfg3 = st.columns([2.2, 1, 1])
     with col_cfg1:
         source_mode = st.radio(
-            "Image Input Source",
-            ["Select Held-Out Sample Leaf", "Upload Custom Leaf Photo"],
+            "Leaf Image Input Source",
+            [
+                "🧪 Select Held-Out Sample Leaf",
+                "📁 Upload from Camera Roll / Files",
+                "📷 Capture Live from Camera",
+            ],
             horizontal=True,
+            key="tab1_input_source",
         )
     with col_cfg2:
         use_weather = st.checkbox("Include Local Weather Risk", value=True)
@@ -331,10 +336,21 @@ def render_tab1_diagnosis(advisor: TreatmentAdvisor) -> None:
             )
             sample_map[matched_cls] = f
 
-    if source_mode == "Upload Custom Leaf Photo":
-        uploaded = st.file_uploader("Upload leaf image (JPG/PNG/WebP)", type=["jpg", "jpeg", "png", "webp"])
+    if source_mode == "📁 Upload from Camera Roll / Files":
+        uploaded = st.file_uploader(
+            "Choose a leaf image from your device / camera roll (JPG, PNG, WebP)",
+            type=["jpg", "jpeg", "png", "webp"],
+            key="tab1_file_uploader",
+        )
         if uploaded is not None:
             pil_img = Image.open(uploaded).convert("RGB")
+    elif source_mode == "📷 Capture Live from Camera":
+        cam_photo = st.camera_input(
+            "Take a clear close-up photo of a leaf in good daylight",
+            key="tab1_camera_input",
+        )
+        if cam_photo is not None:
+            pil_img = Image.open(cam_photo).convert("RGB")
     else:
         if sample_map:
             chosen_label = st.selectbox(
@@ -382,7 +398,7 @@ def render_tab1_diagnosis(advisor: TreatmentAdvisor) -> None:
     else:
         # Interactive Demo Mode when best_model.pth is still on Google Drive
         all_classes = advisor.list_classes()
-        if source_mode == "Select Held-Out Sample Leaf" and sample_true_label in all_classes:
+        if source_mode == "🧪 Select Held-Out Sample Leaf" and sample_true_label in all_classes:
             # Single source of truth: sample leaf selector drives BOTH image & simulated diagnosis
             sim_cls = sample_true_label
             display_img = pil_img
@@ -390,7 +406,8 @@ def render_tab1_diagnosis(advisor: TreatmentAdvisor) -> None:
         else:
             sim_cls = st.selectbox("Simulated Primary Predicted Class", all_classes, key="tab1_demo_custom_cls")
             display_img = pil_img
-            display_caption = f"Uploaded Leaf (Simulating: {sim_cls})"
+            src_label = "Camera Photo" if "Camera" in source_mode else "Uploaded Leaf"
+            display_caption = f"{src_label} (Demo Mode — place best_model.pth for live AI prediction)"
 
         col_img, col_sim = st.columns([1, 1.4])
         col_img.image(display_img, caption=display_caption, width="stretch")
