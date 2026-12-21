@@ -320,18 +320,30 @@ def render_tab1_diagnosis(advisor: TreatmentAdvisor) -> None:
 
     pil_img: Optional[Image.Image] = None
     sample_true_label: Optional[str] = None
+    sample_map: Dict[str, Path] = {}
+    if SAMPLE_LEAVES_DIR.exists():
+        for f in sorted(SAMPLE_LEAVES_DIR.glob("*.jpg")):
+            # Map back to exact PLANTDOC_CLASSES name (preserving Bell_pepper underscore)
+            stem = f.stem
+            matched_cls = next(
+                (c for c in advisor.list_classes() if c.replace(" ", "_") == stem),
+                stem.replace("_", " "),
+            )
+            sample_map[matched_cls] = f
 
     if source_mode == "Upload Custom Leaf Photo":
         uploaded = st.file_uploader("Upload leaf image (JPG/PNG/WebP)", type=["jpg", "jpeg", "png", "webp"])
         if uploaded is not None:
             pil_img = Image.open(uploaded).convert("RGB")
     else:
-        sample_files = sorted(SAMPLE_LEAVES_DIR.glob("*.jpg")) if SAMPLE_LEAVES_DIR.exists() else []
-        if sample_files:
-            labels_map = {f.stem.replace("_", " "): f for f in sample_files}
-            chosen_label = st.selectbox("Choose a held-out PlantDoc test image", list(labels_map.keys()))
+        if sample_map:
+            chosen_label = st.selectbox(
+                "Choose a held-out PlantDoc test image (27 classes)",
+                sorted(sample_map.keys()),
+                key="tab1_sample_leaf",
+            )
             sample_true_label = chosen_label
-            pil_img = Image.open(labels_map[chosen_label]).convert("RGB")
+            pil_img = Image.open(sample_map[chosen_label]).convert("RGB")
         else:
             st.warning("No sample leaves found under `data/sample_leaves/`.")
 
@@ -369,21 +381,30 @@ def render_tab1_diagnosis(advisor: TreatmentAdvisor) -> None:
             _render_advisory_panel(advisory, advisor, key_prefix="tab1_live")
     else:
         # Interactive Demo Mode when best_model.pth is still on Google Drive
+        all_classes = advisor.list_classes()
+        if source_mode == "Select Held-Out Sample Leaf" and sample_true_label in all_classes:
+            # Single source of truth: sample leaf selector drives BOTH image & simulated diagnosis
+            sim_cls = sample_true_label
+            display_img = pil_img
+            display_caption = f"Held-Out PlantDoc Test Leaf: {sim_cls}"
+        else:
+            sim_cls = st.selectbox("Simulated Primary Predicted Class", all_classes, key="tab1_demo_custom_cls")
+            display_img = pil_img
+            display_caption = f"Uploaded Leaf (Simulating: {sim_cls})"
+
         col_img, col_sim = st.columns([1, 1.4])
-        col_img.image(pil_img, caption=f"Selected Leaf ({sample_true_label or 'Uploaded'})", width="stretch")
+        col_img.image(display_img, caption=display_caption, width="stretch")
 
         with col_sim:
             st.subheader("Interactive Safety-Gate Demo (Pre-Checkpoint Mode)")
-            all_classes = advisor.list_classes()
-            default_idx = all_classes.index(sample_true_label) if sample_true_label in all_classes else 0
             demo_scenario = st.radio(
                 "Simulate Objective 1 Output Scenario",
                 [
                     "Confident Prediction (Normal Path)",
                     "Uncertain / Close-Match Prediction (Triggers Safety Gate!)",
                 ],
+                key="tab1_demo_scenario",
             )
-            sim_cls = st.selectbox("Primary Predicted Class", all_classes, index=default_idx)
             if demo_scenario.startswith("Confident"):
                 sim_pred = {
                     "predicted_class": sim_cls,
@@ -395,10 +416,17 @@ def render_tab1_diagnosis(advisor: TreatmentAdvisor) -> None:
             else:
                 # Default to a realistic intra-crop confusion pair for vivid demonstration
                 default_second = "Corn Gray leaf spot" if sim_cls == "Corn leaf blight" else (
-                    "Potato leaf early blight" if sim_cls == "Potato leaf late blight" else "Tomato Early blight leaf"
+                    "Potato leaf early blight" if sim_cls == "Potato leaf late blight" else (
+                        "Apple rust leaf" if sim_cls == "Apple Scab Leaf" else "Tomato Early blight leaf"
+                    )
                 )
                 sec_idx = all_classes.index(default_second) if default_second in all_classes else 1
-                sim_cls2 = st.selectbox("Close Runner-Up Class (Candidate #2)", all_classes, index=sec_idx)
+                sim_cls2 = st.selectbox(
+                    "Close Runner-Up Class (Candidate #2)",
+                    all_classes,
+                    index=sec_idx,
+                    key="tab1_demo_runnerup",
+                )
                 sim_pred = {
                     "predicted_class": sim_cls,
                     "confidence": 0.49,
