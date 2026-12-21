@@ -41,12 +41,51 @@ st.set_page_config(
     page_title="AI Smart Agriculture DSS (MTech)",
     page_icon="🌿",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 st.markdown(
     """
     <style>
+    [data-testid="stSidebar"], [data-testid="collapsedControl"] { display: none; }
+    .hero-header {
+        background: linear-gradient(135deg, #1B5E20 0%, #2E7D32 60%, #388E3C 100%);
+        color: #FFFFFF;
+        padding: 18px 24px;
+        border-radius: 12px;
+        margin-bottom: 14px;
+        box-shadow: 0 2px 8px rgba(27, 94, 32, 0.14);
+    }
+    .hero-title {
+        font-size: 1.65rem;
+        font-weight: 700;
+        margin: 0 0 4px 0;
+        line-height: 1.25;
+    }
+    .hero-subtitle {
+        font-size: 0.92rem;
+        color: #E8F5E9;
+        margin: 0 0 10px 0;
+    }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hero-pill {
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        color: #FFFFFF;
+        padding: 3px 11px;
+        border-radius: 999px;
+        font-size: 0.80rem;
+        font-weight: 600;
+    }
+    .hero-pill-warn {
+        background: rgba(255, 243, 224, 0.95);
+        border: 1px solid #FFB74D;
+        color: #E65100;
+        padding: 3px 11px;
+        border-radius: 999px;
+        font-size: 0.80rem;
+        font-weight: 600;
+    }
     .status-badge {
         display: inline-block;
         padding: 4px 12px;
@@ -224,28 +263,27 @@ def _render_advisory_panel(
     )
 
 
-def render_sidebar(advisor: TreatmentAdvisor, recommender: CropRecommender) -> None:
-    st.sidebar.title("🌿 AI Smart Agriculture DSS")
-    st.sidebar.caption("MTech Final-Year Decision Support System")
-    st.sidebar.divider()
-
-    st.sidebar.subheader("System Module Status")
+def render_top_header(advisor: TreatmentAdvisor, recommender: CropRecommender) -> None:
     if VISION_CKPT_PATH.exists():
-        st.sidebar.success("Obj 1 Vision: Live ConvNeXt-Tiny (82.67% Acc)")
+        vision_pill = '<span class="hero-pill">✅ Obj 1 Vision: Live ConvNeXt-Tiny (82.67% Acc / 99.11% Top-3)</span>'
     else:
-        st.sidebar.warning("Obj 1 Vision: Demo Mode (place `best_model.pth` locally for live inference)")
+        vision_pill = '<span class="hero-pill-warn">⚡ Obj 1 Vision: Demo Mode (add best_model.pth for live CPU Grad-CAM)</span>'
 
-    st.sidebar.success(f"Obj 2 Treatment KB: {len(advisor.kb)}/27 Classes Validated")
-    st.sidebar.success(f"Obj 3 Crop XAI: {recommender.model_name} (99.32% Acc)")
-
-    st.sidebar.divider()
-    st.sidebar.markdown(
-        """
-        **Core Objectives**
-        1. Real-Field Leaf Disease Detection + Grad-CAM (`82.67%` Acc / `99.11%` Top-3)
-        2. Safety-Gated IPM Treatment & Weather Risk (`27/27` classes)
-        3. Explainable Crop Recommendation (`SHAP` + `LIME` + Counterfactuals + Yield)
-        """
+    st.markdown(
+        f"""
+        <div class="hero-header">
+            <div class="hero-title">🌿 AI-Based Smart Agriculture Decision Support System</div>
+            <div class="hero-subtitle">
+                MTech Final-Year Project — Real-Field Crop Disease Detection (Grad-CAM), Safety-Gated IPM Treatment Advisory, and Explainable Crop Recommendation (SHAP &amp; LIME)
+            </div>
+            <div class="pill-row">
+                {vision_pill}
+                <span class="hero-pill">📚 Obj 2 IPM KB: {len(advisor.kb)}/27 Classes Validated</span>
+                <span class="hero-pill">🌱 Obj 3 Crop XAI: {recommender.model_name} (99.32% Acc | 92.77% @ ±15% Noise)</span>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
 
@@ -609,7 +647,7 @@ def render_tab4_benchmarks() -> None:
 def main() -> None:
     advisor = load_treatment_advisor()
     recommender = load_crop_recommender()
-    render_sidebar(advisor, recommender)
+    render_top_header(advisor, recommender)
 
     tab1, tab2, tab3, tab4 = st.tabs(
         [
