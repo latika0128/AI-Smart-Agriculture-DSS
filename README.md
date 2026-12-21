@@ -10,9 +10,13 @@ Modular decision-support system covering three core objectives:
 ```text
 MTech/
 ├── .gitignore
+├── .streamlit/
+│   └── config.toml                     # Agricultural emerald Streamlit theme
 ├── PROJECT_GUIDE_AND_CHANGES.txt       # Detailed explanation of changes, models, pros/cons & alternatives
 ├── README.md
 ├── requirements.txt
+├── app/
+│   └── streamlit_app.py                # Unified 4-tab Decision Support System (Obj 1 + 2 + 3 + Viva)
 ├── artifacts/
 │   ├── crop/                           # Objective 3 benchmarks, SHAP/LIME plots & yield lookup
 │   ├── treatment/                      # Objective 2 KB audit summary
@@ -20,6 +24,7 @@ MTech/
 ├── data/
 │   ├── knowledge_base/                 # Audited 27-class disease treatment JSON KB
 │   ├── manifests/                      # Audited leakage-free train/val/test CSV manifests & audit_report.json
+│   ├── sample_leaves/                  # 6 held-out PlantDoc test leaves for 1-click demo
 │   └── raw/                            # Raw datasets & zip archives (gitignored)
 │       ├── crop/
 │       ├── treatment/
@@ -39,6 +44,7 @@ MTech/
 │   └── vision/                         # Objective 1 modular Python package
 └── tests/
     ├── test_crop.py                    # Objective 3 recommender, XAI & counterfactual tests
+    ├── test_integration.py             # Cross-objective & Streamlit integration tests
     └── test_treatment.py               # Objective 2 safety & schema unit tests
 ```
 
@@ -54,6 +60,26 @@ Audited via exact MD5 + perceptual `dHash` (`28` quarantined in PlantDoc → `1,
 | **`convnext_joint_plantdoc`** | **ConvNeXt-Tiny** | **Stage-1 → Joint-27 + Polish** | **1x / TTA** | **82.67%** | **0.8136** | **98.22% / 99.11%** | **0.0681** |
 
 See [final_model_comparison.csv](artifacts/vision/final_model_comparison.csv), [gradcam_sample_gallery.png](artifacts/vision/gradcam_sample_gallery.png), and [PROJECT_LOG_AND_VIVA_GUIDE.md](docs/PROJECT_LOG_AND_VIVA_GUIDE.md) for full details.
+
+## Local Quickstart (Unified Streamlit DSS on CPU)
+
+1. Create a Python 3.12 virtual environment and install dependencies:
+   ```bash
+   py -3.12 -m venv .venv
+   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+   ```
+2. *(Optional for live Obj 1 image inference)* Copy your trained `best_model.pth` from Google Drive into `artifacts/vision/convnext_joint_plantdoc/best_model.pth`.
+3. Rebuild Objective 2 & 3 artifacts (if needed) and launch the unified 4-tab Streamlit app:
+   ```bash
+   .\.venv\Scripts\python.exe -m src.treatment.kb_builder
+   .\.venv\Scripts\python.exe -m src.crop.train_recommender
+   .\.venv\Scripts\python.exe -m src.crop.yield_estimator
+   .\.venv\Scripts\streamlit.exe run app/streamlit_app.py
+   ```
+4. Run all 14 unit & integration tests:
+   ```bash
+   .\.venv\Scripts\python.exe -m unittest discover -s tests -v
+   ```
 
 ## Objective 1 Quickstart (Google Colab GPU)
 

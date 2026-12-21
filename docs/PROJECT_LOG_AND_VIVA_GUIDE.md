@@ -15,11 +15,11 @@
 | **Phase 1** | **Objective 1:** Real-Field Crop Disease Detection + Calibration + Grad-CAM | 30% | **Completed (`82.67%` Test Acc / `99.11%` Top-3)** | **100%** |
 | **Phase 2** | **Objective 2:** Treatment, Prevention & Safety-Gated Advisory KB | 15% | **Completed (27/27 Classes, 7/7 Tests Passed)** | **100%** |
 | **Phase 3** | **Objective 3:** Explainable Crop Recommendation (SHAP/LIME) + Yield Analytics | 20% | **Completed (`99.32%` Acc, `92.77%` @ ±15% Noise, `0.927` Yield $R^2$)** | **100%** |
-| **Phase 4** | Unified Decision Support System (Streamlit App + Local CPU Integration) | 15% | **Next Up** | **0%** |
-| **Phase 5** | Thesis Report Update, Ablation Tables, Figures & Final Viva Deck | 10% | **Upcoming** | **0%** |
-| **TOTAL** | **Overall MTech Project Completion** | **100%** | **In Progress** | **75.0%** |
+| **Phase 4** | Unified Decision Support System (Streamlit App + Local CPU Integration) | 15% | **Completed (`4` Tabs, `14/14` Tests, `AppTest` 0 Errors)** | **100%** |
+| **Phase 5** | Thesis Report Update, Ablation Tables, Figures & Final Viva Deck | 10% | **Final Phase Remaining** | **0%** |
+| **TOTAL** | **Overall MTech Project Completion** | **100%** | **Near Complete** | **90.0%** |
 
-> **Where We Stand Today:** **All 3 Core MTech Objectives (Phases 0, 1, 2, and 3) are 100% built, benchmarked, tested (10/10 tests passing), and pushed to GitHub!** Next milestone: **Phase 4 — Unified Streamlit Decision Support System** combining Objective 1 (leaf upload + Grad-CAM + confidence gate), Objective 2 (tiered IPM treatment + weather risk + Top-2 diagnostic comparison), and Objective 3 (soil/weather recommender + live SHAP/LIME + What-If soil counterfactuals + regional Indian yield context)!
+> **Where We Stand Today:** **90% Complete!** Phases 0, 1, 2, 3, and 4 are all built, verified (`14/14` unit/integration tests + full 4-tab Streamlit `AppTest` with 0 errors), and pushed to GitHub. Launch your local Viva demo anytime with `.\.venv\Scripts\streamlit.exe run app\streamlit_app.py` (and copy `best_model.pth` from Google Drive into `artifacts/vision/convnext_joint_plantdoc/` to activate live CPU ConvNeXt-Tiny + Grad-CAM). Final milestone: **Phase 5 — Updating your MTech Thesis Report & Final Presentation Deck**!
 
 ---
 
@@ -92,14 +92,17 @@
 
 ---
 
-### Phase 4: Unified Decision Support System (Streamlit App) — `[0% — UPCOMING]`
-**Compute:** Runs 100% on **Local CPU** for live Viva demo!
+### Phase 4: Unified Decision Support System (Streamlit App) — `[100% DONE]`
+**Compute:** Runs 100% on **Local CPU** inside `.venv` (`torch 2.16.0+cpu`, `timm 1.0.32`, `streamlit 1.68.0`) for live Viva demo!
 
-- [ ] Build `app/streamlit_app.py` integrating all 3 objectives in a clean multi-tab interface:
-  - **Tab 1 — Leaf Disease Diagnosis & Treatment (Obj 1 + Obj 2):** Upload leaf photo → calibrated prediction + Top-3 bars + Uncertainty Gate banner + side-by-side Original vs. Grad-CAM heatmap + optional local humidity/temp input for weather-risk alerts + tiered Cultural/Organic/Chemical treatment card.
-  - **Tab 2 — Explainable Crop Recommender (Obj 3):** Enter soil & weather sliders (`N, P, K, Temp, Humidity, pH, Rainfall`) → Top-3 recommended crops with probabilities + interactive SHAP waterfall & LIME bar chart + "What-If" soil adjustment simulator.
-  - **Tab 3 — Model Benchmarks & System Transparency:** Displays live `final_model_comparison.csv`, confusion matrices, ECE calibration summary, and dataset audit stats (great visual aid during Viva!).
-- [ ] End-to-end integration test on sample images & soil inputs + update `requirements.txt` and `README.md` with exact local setup instructions.
+- [x] Installed CPU-only `torch`, `torchvision`, and `timm` into Python 3.12 `.venv` (`14/14` unit & integration tests passing).
+- [x] Extracted 6 diverse held-out PlantDoc test leaves (`329 KB` total) into `data/sample_leaves/` for 1-click Viva demonstrations.
+- [x] Built polished 4-tab unified DSS (`app/streamlit_app.py` + `.streamlit/config.toml`):
+  - **Tab 1 — Leaf Diagnosis & IPM (Obj 1 + Obj 2):** Leaf upload / 1-click held-out sample → live CPU `ConvNeXt-Tiny` (4-view TTA + calibrated probabilities + Grad-CAM overlay + adjustable Uncertainty Gate) OR Interactive Safety-Gate Demo Mode when `best_model.pth` is not yet copied locally → connected tiered IPM advisory + Weather Outbreak Risk + Top-2 Candidate Diagnostic Comparator + `.md` report download.
+  - **Tab 2 — Treatment KB Explorer (Obj 2):** Browse/filter all 27 validated classes, simulate local weather risk, and inspect the 4 raw-dataset audit fixes.
+  - **Tab 3 — Explainable Crop Recommender & Yield (Obj 3):** Soil/weather sliders + agronomic presets → Top-3 recommended crops + side-by-side live **SHAP & LIME** bar charts with latencies + interactive **"What-If" Soil Counterfactual Simulator** + Indian State × Season Yield Context (`1997–2020` historical + LightGBM ML estimate).
+  - **Tab 4 — Benchmarks & Audit Transparency (Viva View):** Live display of all Objective 1 & 3 benchmark tables, Grad-CAM gallery, confusion matrices, sensor-noise robustness curve, global SHAP plot, and SHAP vs. LIME quantitative agreement JSON.
+- [x] Verified zero exceptions & zero deprecation warnings via `streamlit.testing.v1.AppTest` + `tests/test_integration.py` (**14/14 tests passed**).
 
 ---
 
@@ -155,6 +158,13 @@
   3. Ran 5-model crop benchmark + ±5%/10%/15% sensor-noise stress test (`RandomForest` won at `99.32%` clean / `92.77%` under ±15% noise vs. `85.50%` LightGBM & `85.18%` XGBoost), SHAP vs. LIME quantitative agreement (`80.3%` Top-3 overlap, Spearman $\rho=0.7906$, SHAP `2.7×` faster), and temporal leakage-free Regional Yield Estimator (`lightgbm_log` `log_space R² = 0.9273` across `3,249` unseen 2017–2020 test rows).
   4. Verified all 10/10 tests (`test_treatment.py` + `test_crop.py`) pass cleanly.
 - **Key Scientific Discovery:** Clean accuracy alone cannot separate `RandomForest` (`99.32%`), `LightGBM` (`99.32%`), and `XGBoost` (`99.09%`) on `Crop_recommendation.csv`, but our sensor-noise stress test proved bagging (`RandomForest`) resists noisy farmer soil-testing-kit measurements by **+7.3% to +7.6%** over sequential boosting!
+
+### Entry 6 — 2026-12-21 (Phase 4 / Unified 4-Tab Streamlit DSS Built, Verified & Pushed — 90% Overall!)
+- **What Was Done:**
+  1. Installed CPU-only `torch 2.16.0+cpu`, `torchvision 0.29.2+cpu`, and `timm 1.0.32` into `.venv`, and extracted 6 held-out PlantDoc sample leaves into `data/sample_leaves/`.
+  2. Built `app/streamlit_app.py` (4 tabs unifying Objectives 1, 2, 3, and Viva benchmarks), `.streamlit/config.toml`, and `tests/test_integration.py`.
+  3. Ran `unittest` (**14/14 tests passed**) and `streamlit.testing.v1.AppTest` — which caught a duplicate `st.download_button` widget key across Tabs 1 & 2 and a Streamlit 1.68 `use_container_width` deprecation; fixed both and re-verified **0 exceptions** across all 4 tabs (`12` metrics, `4` dataframes).
+- **Alternatives Considered:** FastAPI + React frontend vs. Streamlit unified app. Streamlit directly matches Section 5.2/5.3 of the thesis report, natively renders PyTorch PIL/Grad-CAM images and matplotlib SHAP/LIME charts in pure Python, and eliminates cross-origin/build-pipeline fragility during live Viva demos.
 
 ---
 
